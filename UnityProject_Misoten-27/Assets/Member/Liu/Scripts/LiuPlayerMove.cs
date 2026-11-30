@@ -9,6 +9,7 @@ public class LiuPlayerMove : MonoBehaviour
 
     // 重力加速度
     [SerializeField] private float gravity = -9.81f;
+    [SerializeField] private bool m_useLocalMovementFlag;
 
     private CharacterController controller;
     private float verticalSpeed;
@@ -41,6 +42,8 @@ public class LiuPlayerMove : MonoBehaviour
 
         // 斜め移動でも速度が速くならないようにする
         direction = direction.normalized;
+        if (m_useLocalMovementFlag)
+            direction = transform.TransformDirection(direction);
 
         // 接地中は下向きの速度を小さく保つ
         if (controller.isGrounded && verticalSpeed < 0f)

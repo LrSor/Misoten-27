@@ -27,6 +27,15 @@ public class LiuQuestManager : BaseManager<LiuQuestManager>
     private Dictionary<Quest, Transform> activeQuestPointMap =
         new Dictionary<Quest, Transform>();
     private Dictionary<GroupType, Transform> lastFreedPointMap = new Dictionary<GroupType, Transform>();
+    private readonly List<LiuQuestGroupColor> m_questMarks = new List<LiuQuestGroupColor>();
+
+    public void UpdateQuestMarks(Camera viewCamera, Quest panelQuest)
+    {
+        foreach (LiuQuestGroupColor mark in m_questMarks)
+        {
+            if (mark != null) mark.UpdateView(viewCamera, panelQuest);
+        }
+    }
 
     protected override void OnAwake()
     {
@@ -47,6 +56,67 @@ public class LiuQuestManager : BaseManager<LiuQuestManager>
     private void Start()
     {
         SpawnInitialQuests();
+    }
+
+    public Quest FindNearestQuest(Vector3 position)
+    {
+        Quest nearestQuest = null;
+        float nearestDistance = float.PositiveInfinity;
+        foreach (Quest quest in activeQuestPointMap.Keys)
+        {
+            if (quest == null || !quest.isActiveAndEnabled || quest.Data == null)
+                continue;
+
+            float distance = (quest.transform.position - position).sqrMagnitude;
+            if (distance < nearestDistance)
+            {
+                nearestQuest = quest;
+                nearestDistance = distance;
+            }
+        }
+        return nearestQuest;
+    }
+
+    // 視線の中心に近い候補を選び、同じ方向に重なったら手前を優先する。
+    public Quest FindQuestInView(Camera viewCamera, float panelHeight)
+    {
+        if (viewCamera == null) return null;
+
+        const float VIEW_DISTANCE = 10f;
+        const float VIEW_ANGLE = 35f;
+        float minAlignment = Mathf.Cos(VIEW_ANGLE * Mathf.Deg2Rad);
+        Transform view = viewCamera.transform;
+        Quest bestQuest = null;
+        float bestAlignment = -1f;
+        float bestDistance = float.PositiveInfinity;
+
+        foreach (Quest quest in activeQuestPointMap.Keys)
+        {
+            if (quest == null || !quest.isActiveAndEnabled || quest.Data == null)
+                continue;
+
+            Vector3 anchor = quest.transform.position + Vector3.up * panelHeight;
+            Vector3 offset = anchor - view.position;
+            float distance = offset.sqrMagnitude;
+            if (distance <= Mathf.Epsilon || distance > VIEW_DISTANCE * VIEW_DISTANCE)
+                continue;
+
+            float alignment = Vector3.Dot(view.forward, offset) / Mathf.Sqrt(distance);
+            if (alignment < minAlignment) continue;
+            Vector3 viewport = viewCamera.WorldToViewportPoint(anchor);
+            if (viewport.z <= viewCamera.nearClipPlane || viewport.x < 0f || viewport.x > 1f
+                || viewport.y < 0f || viewport.y > 1f)
+                continue;
+
+            if (Mathf.Approximately(alignment, bestAlignment)
+                ? distance < bestDistance : alignment > bestAlignment)
+            {
+                bestQuest = quest;
+                bestAlignment = alignment;
+                bestDistance = distance;
+            }
+        }
+        return bestQuest;
     }
 
     // このクエストに設定された地点から、使用可能な地点を取得する
@@ -228,6 +298,8 @@ public class LiuQuestManager : BaseManager<LiuQuestManager>
         // 使用中の地点と、クエストの生成元を記録する
         usedSpawnPoints.Add(chosenPoint);
         activeQuestPointMap[quest] = chosenPoint;
+        if (quest.TryGetComponent(out LiuQuestGroupColor mark))
+            m_questMarks.Add(mark);
 
 
         Debug.Log(
@@ -261,6 +333,8 @@ public class LiuQuestManager : BaseManager<LiuQuestManager>
             }
 
             activeQuestPointMap.Remove(clearedQuest);
+            if (clearedQuest.TryGetComponent(out LiuQuestGroupColor mark))
+                m_questMarks.Remove(mark);
         }
 
 

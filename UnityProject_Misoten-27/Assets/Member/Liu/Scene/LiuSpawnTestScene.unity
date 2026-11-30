@@ -2468,6 +2468,7 @@ GameObject:
   - component: {fileID: 1813425805}
   - component: {fileID: 1813425804}
   - component: {fileID: 1813425807}
+  - component: {fileID: 1813425808}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2514,7 +2515,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.05
   far clip plane: 1000
   field of view: 60
   orthographic: 0
@@ -2549,6 +2550,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 45, y: 0, z: 0}
+--- !u!114 &1813425808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813425803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c08a5f7763c4769bb4107053bc09f69, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LIU_FIRST_PERSON_VIEW
+  m_playerManager: {fileID: 1779050288}
+  m_questManager: {fileID: 1937032594}
+  m_eyeHeight: 0.7
+  m_lookSensitivity: 0.12
 --- !u!114 &1813425807
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2710,8 +2727,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LiuQuestPanelUI
   panelRoot: {fileID: 1578073093}
   m_questWorldCanvas: {fileID: 1578073097}
-  m_panelHeight: 2.5
-  m_panelHeightRatio: 0.23
+  m_viewQuestManager: {fileID: 1937032594}
+  m_panelHeight: 0.8
+  m_panelHeightRatio: 0.36
   panelBackground: {fileID: 1578073095}
   titleText: {fileID: 1492986988}
   recommendedPartText: {fileID: 594283515}

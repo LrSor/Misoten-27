@@ -11,6 +11,8 @@ public class LiuQuestPanelUI : MonoBehaviour
 
     [Tooltip("クエストの上に表示するワールド空間のキャンバス")]
     [SerializeField] private Canvas m_questWorldCanvas;
+    [Tooltip("一人称で注視しているクエストを選ぶマネージャー")]
+    [SerializeField] private LiuQuestManager m_viewQuestManager;
     [Tooltip("クエストの原点からパネル下端までの高さ")]
     [SerializeField, Min(0f)] private float m_panelHeight = 2.5f;
     [Tooltip("画面の高さに対するパネルの高さの割合")]
@@ -89,30 +91,8 @@ public class LiuQuestPanelUI : MonoBehaviour
             return;
         }
 
-        PlayerSpawnManager manager = PlayerSpawnManager.Instance;
-
-        if (manager == null)
-        {
-            return;
-        }
-
-        // Eキーを担当するテスト用プレイヤーを取得する。
-        GameObject player = null;
-
-        foreach (GameObject candidate in manager.SpawnedPlayers)
-        {
-            if (candidate != null && candidate.name == m_keyboardPlayerName)
-            {
-                player = candidate;
-                break;
-            }
-        }
-
-        LiuQuestProximity proximity =
-            m_displayQuest.GetComponentInChildren<LiuQuestProximity>();
-
-        // 他のプレイヤーが近づいているだけでは受注できない。
-        if (proximity == null || !proximity.IsPlayerInRange(player))
+        GameObject player = FindKeyboardPlayer();
+        if (!CanInteractWithQuest(m_displayQuest, player))
         {
             return;
         }
@@ -165,6 +145,38 @@ public class LiuQuestPanelUI : MonoBehaviour
 
         RefreshPanel();
         FaceQuestPanel();
+        if (m_viewQuestManager != null)
+        {
+            bool showPanelFlag = panelRoot != null && panelRoot.activeInHierarchy
+                && m_questWorldCanvas != null && m_questWorldCanvas.isActiveAndEnabled;
+            m_viewQuestManager.UpdateQuestMarks(Camera.main, showPanelFlag ? m_displayQuest : null);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (m_viewQuestManager == null) return;
+        m_viewQuestManager.UpdateQuestMarks(null, null);
+        if (panelRoot != null) panelRoot.SetActive(false);
+    }
+
+    private GameObject FindKeyboardPlayer()
+    {
+        PlayerSpawnManager manager = PlayerSpawnManager.Instance;
+        if (manager == null) return null;
+        foreach (GameObject player in manager.SpawnedPlayers)
+        {
+            if (player != null && player.name == m_keyboardPlayerName)
+                return player;
+        }
+        return null;
+    }
+
+    private static bool CanInteractWithQuest(Quest quest, GameObject player)
+    {
+        if (player == null) return false;
+        LiuQuestProximity proximity = quest.GetComponentInChildren<LiuQuestProximity>();
+        return proximity != null && proximity.IsPlayerInRange(player);
     }
 
     private void FaceQuestPanel()
@@ -198,23 +210,22 @@ public class LiuQuestPanelUI : MonoBehaviour
         RectTransform panel = (RectTransform)m_questWorldCanvas.transform;
         panel.SetPositionAndRotation(position, rotation);
 
-        // 俯瞰カメラでも、奥のクエストの文字を同じ大きさで読めるようにする。
         float viewHeight = viewCamera.orthographic
             ? 2f * viewCamera.orthographicSize
             : 2f * depth * Mathf.Tan(viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
-        panel.localScale = Vector3.one * (viewHeight * m_panelHeightRatio / panel.rect.height);
+        float height = viewHeight * m_panelHeightRatio;
+        // 一人称では遠近感を残し、近距離で画面を覆う場合だけ小さくする。
+        const float WORLD_PANEL_HEIGHT = 1.2f;
+        if (m_viewQuestManager != null) height = Mathf.Min(WORLD_PANEL_HEIGHT, height);
+        panel.localScale = Vector3.one * (height / panel.rect.height);
     }
 
-    private void RefreshPanel()
+    private Quest FindDisplayQuest()
     {
-        if (panelRoot == null)
-        {
-            return;
-        }
+        if (m_viewQuestManager != null)
+            return m_viewQuestManager.FindQuestInView(Camera.main, m_panelHeight);
 
-        Quest displayQuest = null;
-
-        // 後から範囲に入ったクエストを優先して表示する
+        // 画面固定の案内では、後から範囲に入ったクエストを優先する。
         for (int i = nearbyQuests.Count - 1; i >= 0; i--)
         {
             Quest quest = nearbyQuests[i];
@@ -223,11 +234,17 @@ public class LiuQuestPanelUI : MonoBehaviour
                 && quest.gameObject.activeInHierarchy
                 && quest.Data != null)
             {
-                displayQuest = quest;
-                break;
+                return quest;
             }
         }
 
+        return null;
+    }
+
+    private void RefreshPanel()
+    {
+        if (panelRoot == null) return;
+        Quest displayQuest = FindDisplayQuest();
         bool shouldShow = displayQuest != null;
         m_displayQuest = displayQuest;
 
@@ -246,6 +263,12 @@ public class LiuQuestPanelUI : MonoBehaviour
             else if (questStatus == null)
             {
                 m_acceptText.text = "受注設定を確認してください";
+            }
+            else if (m_viewQuestManager != null
+                && !CanInteractWithQuest(displayQuest, FindKeyboardPlayer()))
+            {
+                m_acceptText.text = questStatus.IsAccepted
+                    ? "受注中" : "近づいてクエストを受注";
             }
             else if (questStatus.IsAccepted)
             {
@@ -281,7 +304,7 @@ public class LiuQuestPanelUI : MonoBehaviour
                     backgroundColor, Color.black, 0.65f);
             }
 
-            backgroundColor.a = 0.92f;
+            backgroundColor.a = m_viewQuestManager != null ? 1f : 0.92f;
 
             // 色が変わった場合だけ背景を更新する
             if (panelBackground.color != backgroundColor)

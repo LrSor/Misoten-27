@@ -12,6 +12,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LiuKeyboardPlayer
       objectReference: {fileID: 0}
+    - target: {fileID: 5538657354124712035, guid: 7e19dca348a54714897a61c676fadfae, type: 3}
+      propertyPath: m_CastShadows
+      value: 3
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 6737906998920009459, guid: 7e19dca348a54714897a61c676fadfae, type: 3}
     m_RemovedGameObjects: []
@@ -68,3 +72,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LiuPlayerMove
   moveSpeed: 3
   gravity: -9.81
+  m_useLocalMovementFlag: 1
