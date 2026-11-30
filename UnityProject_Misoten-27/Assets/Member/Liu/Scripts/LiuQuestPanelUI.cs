@@ -9,6 +9,13 @@ public class LiuQuestPanelUI : MonoBehaviour
     [Tooltip("表示・非表示を切り替えるクエスト情報パネル")]
     [SerializeField] private GameObject panelRoot;
 
+    [Tooltip("クエストの上に表示するワールド空間のキャンバス")]
+    [SerializeField] private Canvas m_questWorldCanvas;
+    [Tooltip("クエストの原点からパネル下端までの高さ")]
+    [SerializeField, Min(0f)] private float m_panelHeight = 2.5f;
+    [Tooltip("画面の高さに対するパネルの高さの割合")]
+    [SerializeField, Range(0.05f, 0.5f)] private float m_panelHeightRatio = 0.23f;
+
     [Tooltip("グループカラーを反映するパネル背景")]
     [SerializeField] private Image panelBackground;
 
@@ -157,6 +164,45 @@ public class LiuQuestPanelUI : MonoBehaviour
         );
 
         RefreshPanel();
+        FaceQuestPanel();
+    }
+
+    private void FaceQuestPanel()
+    {
+        if (m_questWorldCanvas == null || m_displayQuest == null)
+        {
+            return;
+        }
+
+        Camera viewCamera = Camera.main;
+        if (viewCamera == null)
+        {
+            m_questWorldCanvas.enabled = false;
+            return;
+        }
+
+        Transform view = viewCamera.transform;
+        Vector3 position = m_displayQuest.transform.position + Vector3.up * m_panelHeight;
+        Vector3 viewToPanel = position - view.position;
+        float depth = Vector3.Dot(viewToPanel, view.forward);
+        m_questWorldCanvas.enabled = depth > viewCamera.nearClipPlane;
+        if (!m_questWorldCanvas.enabled)
+        {
+            return;
+        }
+
+        // Canvas の表面はローカルの -Z。文字の上方向はカメラに合わせる。
+        Quaternion rotation = viewCamera.orthographic
+            ? view.rotation
+            : Quaternion.LookRotation(viewToPanel, view.up);
+        RectTransform panel = (RectTransform)m_questWorldCanvas.transform;
+        panel.SetPositionAndRotation(position, rotation);
+
+        // 俯瞰カメラでも、奥のクエストの文字を同じ大きさで読めるようにする。
+        float viewHeight = viewCamera.orthographic
+            ? 2f * viewCamera.orthographicSize
+            : 2f * depth * Mathf.Tan(viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        panel.localScale = Vector3.one * (viewHeight * m_panelHeightRatio / panel.rect.height);
     }
 
     private void RefreshPanel()
