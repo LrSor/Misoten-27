@@ -2398,7 +2398,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSpawnManager
   playerPrefab: {fileID: 1382388855645713131, guid: 7e19dca348a54714897a61c676fadfae, type: 3}
   playerPrefabs:
-  - {fileID: 0}
+  - {fileID: 3302091619390391402, guid: d739ad99bc9f4eddb1b1cf40a35f190c, type: 3}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
