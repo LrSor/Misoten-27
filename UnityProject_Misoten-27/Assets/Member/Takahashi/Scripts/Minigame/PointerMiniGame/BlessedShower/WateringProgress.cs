@@ -25,6 +25,12 @@ public class WateringProgress : MiniGameObject
     [Header("ポインターからの位置補正")]
     [SerializeField] private Vector2 m_correctPosition;
 
+    [Header("警告イメージ")]
+    [SerializeField] GameObject m_caution;
+    [Header("警告イメージの位置調整(上下)")]
+    [SerializeField] float m_correctCaution = 30.0f;
+    private GameObject m_cautionObject;
+
     private void Start()
     {
         
@@ -35,8 +41,23 @@ public class WateringProgress : MiniGameObject
     {
         m_rectTransform = GetComponent<RectTransform>();
 
+        //位置補正(花壇は動かないので一回のみ)
+        Vector3 pos = m_targetTransfrom.position - m_miniGame.transform.position;
+        float x = pos.x * m_scale + m_correctPosition.x;
+        float y = pos.z * -m_scale + m_correctPosition.y;
+
+        m_rectTransform.anchoredPosition = new Vector3(x, y, 0);
+
         m_progress = 0;
-        
+
+        //警告image生成
+        Canvas canvas = GetComponentInParent<Canvas>();
+
+        m_cautionObject = Instantiate(m_caution, canvas.transform);
+        RectTransform rect = m_cautionObject.GetComponent<RectTransform>();
+        rect.anchoredPosition = m_rectTransform.anchoredPosition + new Vector2(0, m_correctCaution);
+        m_cautionObject.SetActive(false);
+
         gameObject.SetActive(false);
     }
 
@@ -55,15 +76,8 @@ public class WateringProgress : MiniGameObject
     public void StartProgress()
     {
         gameObject.SetActive(true);
-        m_rectTransform = GetComponent<RectTransform>();
 
-        //位置補正(花壇は動かないので一回のみ)
-        Vector3 pos = m_targetTransfrom.position - m_miniGame.transform.position;
-        float x = pos.x * m_scale + m_correctPosition.x;
-        float y = pos.z * -m_scale + m_correctPosition.y;
-
-        m_rectTransform.anchoredPosition = new Vector3(x, y, 0);
-
+        m_progress = 0;
         m_progressBar.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, m_progress * m_progressBarScale);
     }
 
@@ -79,5 +93,19 @@ public class WateringProgress : MiniGameObject
         m_progressBar.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 0);
 
         Debug.Log("FinishProgrress");
+    }
+
+    public void SetCaution(bool enable)
+    {
+        m_cautionObject.SetActive(enable);
+    }
+    public bool GetCaution()
+    {
+        return m_cautionObject.activeSelf; ;
+    }
+
+    public void DeleteCaution()
+    {
+        Destroy(m_cautionObject);
     }
 }

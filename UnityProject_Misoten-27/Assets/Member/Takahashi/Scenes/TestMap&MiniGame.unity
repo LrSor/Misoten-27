@@ -2332,7 +2332,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JoyconManager
   EnableIMU: 1
   EnableLocalize: 1
-  m_isKeyboardPlay: 1
+  m_isKeyboardPlay: 0
 --- !u!4 &467145425
 Transform:
   m_ObjectHideFlags: 0
@@ -3924,7 +3924,7 @@ Transform:
   m_GameObject: {fileID: 892947962}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10, y: -0.2, z: -5}
+  m_LocalPosition: {x: 10, y: 0, z: -5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7138,8 +7138,9 @@ GameObject:
   - component: {fileID: 1705372793}
   - component: {fileID: 1705372792}
   - component: {fileID: 1705372791}
+  - component: {fileID: 1705372794}
   m_Layer: 0
-  m_Name: ' Field (5)'
+  m_Name: GameZone_BlessedShower
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7153,13 +7154,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1705372789}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: -5.1, y: 0, z: 5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1539500121}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!64 &1705372791
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -7207,7 +7208,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 0357c90b65f08b04194fb799936b9055, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7239,6 +7240,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1705372789}
   m_Mesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1705372794
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705372789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b10dc203d04e424f8c38a60a4d57b05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniGameZone
+  m_system: {fileID: 2090959822848268056}
 --- !u!1 &1716947388
 GameObject:
   m_ObjectHideFlags: 0
@@ -8189,6 +8203,71 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameZone
   m_system: {fileID: 1230818062811104173}
+--- !u!1001 &2045441571
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 761025711528472510, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_Name
+      value: MiniGameUI_Base
+      objectReference: {fileID: 0}
+    - target: {fileID: 2643190532211681902, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_TranslationOffset.x
+      value: 5.88435
+      objectReference: {fileID: 0}
+    - target: {fileID: 2643190532211681902, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_TranslationOffset.z
+      value: -9.11793
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5.88435
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -9.11793
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7866473439709611925, guid: a729a767e5a748e449f3480875b6a479, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a729a767e5a748e449f3480875b6a479, type: 3}
 --- !u!1 &2074601668
 GameObject:
   m_ObjectHideFlags: 0
@@ -8680,6 +8759,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: MiniGameSystem_FindCat_BetaVer
       objectReference: {fileID: 0}
+    - target: {fileID: 3578243393292595669, guid: b3f2353eeaa9d9540b4ee6c2bf44f6af, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5415309104138225735, guid: b3f2353eeaa9d9540b4ee6c2bf44f6af, type: 3}
       propertyPath: m_LocalPosition.x
       value: -65.08
@@ -8824,6 +8907,74 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 77b758394e9a66442a9442b1f8d0fed3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MiniGameSystem
+--- !u!114 &2090959822848268056 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2968787720193030945, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+  m_PrefabInstance: {fileID: 2440507669253308553}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77b758394e9a66442a9442b1f8d0fed3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MiniGameSystem
+--- !u!1001 &2440507669253308553
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 677
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -38
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 362
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5874856329295781253, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5962660639203471926, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
+      propertyPath: m_Name
+      value: MiniGameSystem_BlessedShower
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: bc52e4d695ed9c24caab51ef91c50311, type: 3}
 --- !u!114 &4168080089533800443 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5783434480415041970, guid: 89c9a14d6170e4543b84bcbb9569d43e, type: 3}
@@ -9030,3 +9181,5 @@ SceneRoots:
   - {fileID: 1534885489}
   - {fileID: 736709703539219401}
   - {fileID: 1005988144742872032}
+  - {fileID: 2440507669253308553}
+  - {fileID: 2045441571}

@@ -23,9 +23,16 @@ public class WaterSpline : MiniGameObject
     [SerializeField]
     private Transform m_endPoint;
 
+    private void Start()
+    {
+        gameObject.GetComponent<Renderer>().enabled = false;
+    }
+
     //オブジェクト初期化関数
     public override void Activate()
     {
+        gameObject.GetComponent<Renderer>().enabled = true;
+
         m_lineRenderer = GetComponent<LineRenderer>();
         m_lineRenderer.positionCount = m_segmentCount;
     }
@@ -33,7 +40,7 @@ public class WaterSpline : MiniGameObject
     //オブジェクト終了関数
     public override void Deactivate()
     {
-
+        gameObject.GetComponent<Renderer>().enabled = false;
     }
 
     //オブジェクト更新関数

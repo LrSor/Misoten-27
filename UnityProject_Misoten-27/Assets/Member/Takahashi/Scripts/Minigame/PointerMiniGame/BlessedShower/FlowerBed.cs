@@ -27,6 +27,8 @@ public class FlowerBed : MiniGameObject
     [Header("枯れるまでの時間")]
     [SerializeField] float m_witherTime = 10.0f;
     private float m_witherCount = 0.0f;
+    [Header("警告を出す残り時間")]
+    [SerializeField] float m_setCautionTime = 5.0f;
 
     private void Start()
     {
@@ -36,6 +38,7 @@ public class FlowerBed : MiniGameObject
     //オブジェクト初期化関数
     public override void Activate()
     {
+        m_progressBar.Activate();
         m_progressBar.gameObject.SetActive(false);
 
         m_flowerBlessed.SetActive(false);
@@ -45,12 +48,14 @@ public class FlowerBed : MiniGameObject
         m_isBlessedFlag = false;
 
         m_wateringCount = 0.0f;
+        m_witherCount = m_witherTime;
     }
 
     //オブジェクト終了関数
     public override void Deactivate()
     {
-
+        //m_flowerBlessed.SetActive(false);
+        //m_flowerWither.SetActive(true);
     }
 
     //オブジェクト更新関数
@@ -59,9 +64,33 @@ public class FlowerBed : MiniGameObject
         //咲いている場合、枯れるまでのカウントダウンを始める
         if(m_isBlessedFlag)
         {
+            m_witherCount -= Time.deltaTime;
 
+            //警告表示
+            if(m_witherCount <= m_setCautionTime && !m_progressBar.GetCaution())
+            {
+                m_progressBar.SetCaution(true);
+            }
+
+            //時間になったら枯らす
+            if(m_witherCount <= 0)
+            {
+                m_isWateringFlag = false;
+                m_isBlessedFlag = false;
+
+                m_flowerBlessed.SetActive(false);
+                m_flowerWither.SetActive(true);
+
+                m_wateringCount = 0.0f;
+                m_witherCount = m_witherTime;
+
+                m_progressBar.SetCaution(false);
+            }
+
+            return;
         }
 
+        //水やり途中に水を離したらゲージ減少
         if (m_wateringCount > 0 && !m_isWateringFlag)
         {
             m_wateringCount -= Time.deltaTime;
@@ -76,6 +105,7 @@ public class FlowerBed : MiniGameObject
 
     public void OnWaterHit()
     {
+        //既に咲いている場合は処理しない
         if(m_isBlessedFlag)
         {
             return;
@@ -116,5 +146,10 @@ public class FlowerBed : MiniGameObject
     public void SetIsWatering(bool watering)
     {
         m_isWateringFlag = watering;
+    }
+
+    public void GameClearEvent()
+    {
+        m_progressBar.DeleteCaution();
     }
 }
