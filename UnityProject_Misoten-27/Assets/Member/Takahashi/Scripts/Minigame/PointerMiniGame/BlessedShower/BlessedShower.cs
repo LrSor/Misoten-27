@@ -85,6 +85,12 @@ public class BlessedShower : MiniGame
             }
         }
 
+        //警告表示を切る
+        foreach (FlowerBed flowerBed in m_flowerBeds)
+        {
+            flowerBed.GameClearEvent();
+        }
+
         //終了処理
         //ミニゲーム終了フラグ
         FinishMiniGame(true);
