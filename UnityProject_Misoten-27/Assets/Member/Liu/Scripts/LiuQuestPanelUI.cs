@@ -6,6 +6,13 @@ using UnityEngine.InputSystem;
 
 public class LiuQuestPanelUI : MonoBehaviour
 {
+    [System.Serializable]
+    private struct QUEST_ARTWORK
+    {
+        public QuestData m_quest;
+        public Sprite m_sprite;
+    }
+
     [Tooltip("表示・非表示を切り替えるクエスト情報パネル")]
     [SerializeField] private GameObject panelRoot;
 
@@ -20,6 +27,9 @@ public class LiuQuestPanelUI : MonoBehaviour
 
     [Tooltip("グループカラーを反映するパネル背景")]
     [SerializeField] private Image panelBackground;
+    [SerializeField] private Image m_artworkImage;
+    [SerializeField] private QUEST_ARTWORK[] m_questArtwork = System.Array.Empty<QUEST_ARTWORK>();
+    private QuestData m_artworkQuest;
 
     [Tooltip("クエスト名を表示するテキスト")]
     [SerializeField] private TMP_Text titleText;
@@ -241,12 +251,34 @@ public class LiuQuestPanelUI : MonoBehaviour
         return null;
     }
 
+    private void UpdateArtwork(QuestData data)
+    {
+        if (m_artworkImage == null || data == m_artworkQuest) return;
+        m_artworkQuest = data;
+
+        Sprite sprite = null;
+        if (data != null)
+        {
+            foreach (QUEST_ARTWORK artwork in m_questArtwork)
+            {
+                if (artwork.m_quest != data) continue;
+                sprite = artwork.m_sprite;
+                break;
+            }
+        }
+
+        // 対応画像がない場合は、グループ色の背景だけを表示する。
+        m_artworkImage.sprite = sprite;
+        m_artworkImage.enabled = sprite != null;
+    }
+
     private void RefreshPanel()
     {
         if (panelRoot == null) return;
         Quest displayQuest = FindDisplayQuest();
         bool shouldShow = displayQuest != null;
         m_displayQuest = displayQuest;
+        UpdateArtwork(shouldShow ? displayQuest.Data : null);
 
         // 表示中のクエストの受注状態を取得する。
         LIU_QUEST_STATUS questStatus = shouldShow
