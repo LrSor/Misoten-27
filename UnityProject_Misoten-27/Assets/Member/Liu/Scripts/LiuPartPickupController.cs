@@ -16,13 +16,6 @@ public class LiuPartPickupController : MonoBehaviour
     [Header("取得案内")]
     [SerializeField] private TMP_Text m_pickupText;
 
-    [Tooltip("HUD の２枠に取得データを保存する")]
-    [SerializeField] private bool m_storePartsFlag;
-
-    public PartData FrontPart { get; private set; }
-    public PartData BackPart { get; private set; }
-    private GameObject m_inventoryPlayer;
-
     private void Awake()
     {
         // 開始時は取得案内を非表示にする。
@@ -37,7 +30,7 @@ public class LiuPartPickupController : MonoBehaviour
 
         if (!m_pickupFlag
             || m_pickupKey == Key.None
-            || (keyboard == null && !m_storePartsFlag)
+            || keyboard == null
             || playerManager == null
             || partManager == null
             || LIU_SCENE_CONTROLLER.IsTransitioning)
@@ -65,9 +58,6 @@ public class LiuPartPickupController : MonoBehaviour
             UpdatePickupText(null);
             return;
         }
-
-        if (m_storePartsFlag)
-            UpdateInventoryPlayer(player, keyboard);
 
         Part nearestPart = null;
         float nearestDistance = float.MaxValue;
@@ -104,19 +94,12 @@ public class LiuPartPickupController : MonoBehaviour
         UpdatePickupText(nearestPart);
 
         if (nearestPart == null
-            || keyboard == null || !keyboard[m_pickupKey].wasPressedThisFrame)
+            || !keyboard[m_pickupKey].wasPressedThisFrame)
         {
             return;
         }
 
-        // 空いている枠から詰める。両方にデータがあれば、手前の枠を入れ替える。
-        if (m_storePartsFlag)
-        {
-            if (FrontPart == null || BackPart != null)
-                FrontPart = nearestPart.Data;
-            else
-                BackPart = nearestPart.Data;
-        }
+        // テスト取得：スロットへの格納は後で接続する。
         Debug.Log(
             $"[LiuPartPickupController] {player.name} が "
             + $"「{nearestPart.Data.partName}」をテスト取得しました。");
@@ -125,27 +108,6 @@ public class LiuPartPickupController : MonoBehaviour
 
         // 既存の取得イベントを通して、同じ種類を別地点に再生成する。
         nearestPart.PickUp();
-    }
-
-    private void UpdateInventoryPlayer(GameObject player, Keyboard keyboard)
-    {
-        if (m_inventoryPlayer != player)
-        {
-            m_inventoryPlayer = player;
-            FrontPart = null;
-            BackPart = null;
-        }
-
-        Gamepad pad = Gamepad.current;
-        bool switchFlag = keyboard != null && keyboard.tabKey.wasPressedThisFrame;
-        if (pad != null)
-        {
-            // A の物理位置は Xbox 配列と Nintendo 配列で異なる。
-            var button = pad.buttonEast.shortDisplayName == "A" ? pad.buttonEast : pad.buttonSouth;
-            switchFlag |= button.wasPressedThisFrame;
-        }
-        if (switchFlag)
-            (FrontPart, BackPart) = (BackPart, FrontPart);
     }
 
     private void UpdatePickupText(Part part)
@@ -157,9 +119,8 @@ public class LiuPartPickupController : MonoBehaviour
 
         bool shouldShow = part != null && part.Data != null;
 
-        string action = FrontPart != null && BackPart != null ? "手前と交換" : "取得";
         string message = shouldShow
-            ? $"{m_pickupKey}：{action}　{part.Data.partName}"
+            ? $"{m_pickupKey}：取得　{part.Data.partName}"
             : string.Empty;
 
         // 内容が変わったときだけ文字を更新する。
