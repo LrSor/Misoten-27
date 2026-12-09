@@ -1103,6 +1103,7 @@ MonoBehaviour:
   - {fileID: 8179617495160755937}
   - {fileID: 8255357780825610552}
   - {fileID: 596359344507400308}
+  m_starStandard: {x: 1000, y: 2000}
   m_limit: 30
   m_limitText: {fileID: 7953165357377248824}
   m_blackCat: {fileID: 598223306785953410}

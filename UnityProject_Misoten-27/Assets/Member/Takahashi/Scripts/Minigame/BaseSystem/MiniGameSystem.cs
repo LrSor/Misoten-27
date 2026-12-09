@@ -91,6 +91,10 @@ public class MiniGameSystem : MonoBehaviour
     private bool m_pressedFlag = false;
     private int m_defaultTargetDisplay = 6;
 
+    [Header("対応アーマー")]
+    [SerializeField] BaseArmorSO m_baseArmor = null;
+    //装備中フラグ
+    private bool m_isArmoredFlag = false;
 
     void Start()
     {
@@ -181,9 +185,6 @@ public class MiniGameSystem : MonoBehaviour
                         m_scoreNum = m_minigame.GetScore();
                         m_score.gameObject.SetActive(true);
 
-                        //ミニゲーム終了処理
-                        m_minigame.Deactivate();
-
                         //スコア表示
                         m_score.text = m_scoreNum.ToString("000");
                         m_state = STATE_MINIGAME.STATE_RESULT;
@@ -193,6 +194,9 @@ public class MiniGameSystem : MonoBehaviour
                 case STATE_MINIGAME.STATE_RESULT:
                     if (Keyboard.current.zKey.wasPressedThisFrame)
                     {
+                        //ミニゲーム終了処理
+                        m_minigame.Deactivate();
+
                         Deactive();
                     }
                     break;
@@ -272,7 +276,7 @@ public class MiniGameSystem : MonoBehaviour
                         m_score.gameObject.SetActive(true);
 
                         //ミニゲーム終了処理
-                        m_minigame.Deactivate();
+                        //m_minigame.Deactivate();
 
                         //スコア表示
                         m_score.text = m_scoreNum.ToString("000");
@@ -281,7 +285,7 @@ public class MiniGameSystem : MonoBehaviour
                     else
                     {
                         //ミニゲーム終了処理
-                        m_minigame.Deactivate();
+                        //m_minigame.Deactivate();
 
                         //ゲームオーバー表示
                         m_gameOver.gameObject.SetActive(true);
@@ -293,6 +297,9 @@ public class MiniGameSystem : MonoBehaviour
             case STATE_MINIGAME.STATE_RESULT:
                 if (m_joycon.GetButtonDown(Joycon.Button.SHOULDER_1))
                 {
+                    //ミニゲーム終了処理
+                    m_minigame.Deactivate();
+
                     Deactive();
                 }
                 break;
@@ -327,6 +334,13 @@ public class MiniGameSystem : MonoBehaviour
         m_playerCamera.gameObject.SetActive(false);
         m_miniGameCamera.gameObject.SetActive(true);
         m_playerCanvas.gameObject.SetActive(false);
+
+        //アーマーの取得
+        Inventory inv = m_playerObject.GetComponent<Inventory>();
+        BaseArmorSO baseArmor0 = inv.GetArmorAt(0);
+        BaseArmorSO baseArmor1 = inv.GetArmorAt(1);
+        //アーマー装備済みであるかの設定
+        m_minigame.SetIsArmored(baseArmor0 == m_baseArmor || baseArmor1 == m_baseArmor);
 
         //デバッグ用: キーボード操作が有効の場合、ジョイコンの初期化を停止
         JoyconManager joyconManager = GameObject.FindFirstObjectByType<JoyconManager>();

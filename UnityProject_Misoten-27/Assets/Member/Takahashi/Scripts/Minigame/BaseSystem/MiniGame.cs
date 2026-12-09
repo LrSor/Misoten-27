@@ -22,6 +22,9 @@ public class MiniGame : MonoBehaviour
     private int m_score = 0;
     private bool m_isGameClearFlag = true;
 
+    [Header("星の基準(0～X-1で★1 | X～Y-1で★2 | Y以上で★3) 今後使います")]
+    [SerializeField] Vector2 m_starStandard = new Vector2(1000, 2000);
+    private bool m_isArmoredFlag = false;
 
     // ============================================================ 追加 Sawada
     // 星評価（未設定なら星3固定）
@@ -37,6 +40,7 @@ public class MiniGame : MonoBehaviour
     public virtual float NetworkRemainingSeconds => m_remainingSeconds;
 
     [SerializeField] MiniGameObject[] m_objects;
+
 
     public bool IsNetworkControlled { get; private set; } // 変更 Sawada
     public bool IsNetworkAuthority { get; private set; }
@@ -78,6 +82,8 @@ public class MiniGame : MonoBehaviour
     }
     public virtual void Activate()
     {
+
+        Debug.Log("ミニゲームActivate");
         //変数初期化
         if (IsNetworkControlled && !IsNetworkAuthority) return; // 変更 Sawada
         m_isActiveFlag = true;
@@ -112,6 +118,12 @@ public class MiniGame : MonoBehaviour
 
         //ゲームクリアフラグ
         m_isGameClearFlag = isClear;
+
+        //クリアしてないなら★0
+        if (!isClear)
+        {
+            m_stars = 0;
+        }
     }
 
     public bool GetIsFinish()
@@ -127,7 +139,29 @@ public class MiniGame : MonoBehaviour
     public void SetScore(int score)
     {
         if (IsNetworkControlled && (!IsNetworkAuthority || !m_isActiveFlag)) return; // 変更 Sawada
+
+        //ゲームクリアフラグが建っていない場合、スコアは0とする
+        if (!m_isGameClearFlag)
+        {
+            m_score = 0;
+            return;
+        }
+
         m_score = score;
+
+        //★を設定
+        if (score < m_starStandard.x)
+        {
+            m_stars = 1;
+        }
+        else if (score < m_starStandard.y)
+        {
+            m_stars = 2;
+        }
+        else
+        {
+            m_stars = 3;
+        }
     }
 
     public bool GetIsGameClear()
@@ -157,5 +191,14 @@ public class MiniGame : MonoBehaviour
         {
             if (obj != null) obj.UpdateObject(); // 変更 Sawada
         }
+    }
+
+    public void SetIsArmored(bool isArmored)
+    {
+        m_isArmoredFlag = isArmored;
+    }
+    public bool GetIsArmored()
+    {
+        return m_isArmoredFlag;
     }
 }

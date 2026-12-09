@@ -62,6 +62,8 @@ public class BlessedShower : MiniGame
         m_limitText.gameObject.SetActive(true);
 
         m_sun.SetActive(true);
+
+        Debug.Log("BlessedShowerActivate");
     }
 
     public override void Deactivate()
