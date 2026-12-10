@@ -4,6 +4,12 @@ using UnityEngine.UI;
 
 public sealed class CODEX_FIELD_HUD : MonoBehaviour
 {
+    // 各数字の1秒間。正面で現れ、時計回りに一周してから消える。
+    private const float SPIN_BEGIN = 0.10f;
+    private const float SPIN_END = 0.77f;
+    private const float FADE_BEGIN = 0.82f;
+    private const float FADE_END = 0.95f;
+
     [SerializeField, Min(0f)] private float m_fieldSeconds = 180f;
     [SerializeField] private LIU_SPRITE_NUMBER m_clock;
     [SerializeField] private LIU_SPRITE_NUMBER m_score;
@@ -61,11 +67,7 @@ public sealed class CODEX_FIELD_HUD : MonoBehaviour
             }
             else
             {
-                int number = Mathf.Max(1, Mathf.CeilToInt(m_countdownSeconds));
-                float pop = Mathf.Pow(Mathf.Clamp01(1f - (number - m_countdownSeconds) / 0.48f), 2f);
-                m_countdown.SetValue(number);
-                m_countdown.rectTransform.localScale = Vector3.one * (1f + 1.35f * pop);
-                m_countdown.rectTransform.localRotation = Quaternion.Euler(0, 0, -65f * pop);
+                DrawCountdown(m_countdownSeconds);
             }
         }
         else if (manager == null)
@@ -109,6 +111,21 @@ public sealed class CODEX_FIELD_HUD : MonoBehaviour
         }
         m_score.rectTransform.localScale = Vector3.one * (1f + m_scorePulse * 0.22f);
         m_scorePulse = Mathf.MoveTowards(m_scorePulse, 0f, step * 2.5f);
+    }
+
+    private void DrawCountdown(float remainingSeconds)
+    {
+        int digit = Mathf.Max(1, Mathf.CeilToInt(remainingSeconds));
+        float elapsed = digit - remainingSeconds;
+        float turn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SPIN_BEGIN, SPIN_END, elapsed));
+
+        m_countdown.SetValue(digit);
+        RectTransform rect = m_countdown.rectTransform;
+        rect.localRotation = Quaternion.Euler(0f, 0f, -360f * turn);
+        rect.localScale = Vector3.one * Mathf.Lerp(1.32f, 1f, turn);
+        Color tint = m_countdown.color;
+        tint.a = 1f - Mathf.InverseLerp(FADE_BEGIN, FADE_END, elapsed);
+        m_countdown.color = tint;
     }
 
     private void LateUpdate()
