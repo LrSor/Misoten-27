@@ -43,7 +43,7 @@ Material:
     - _DarkFoamColor: {r: 0.015, g: 0.15999997, b: 0.43999997, a: 1}
     - _FlowDirection: {r: 0, g: 1, b: 0, a: 0}
     - _FoamColor: {r: 0.94, g: 0.98999995, b: 1, a: 1}
-    - _IslandBounds: {r: 0.00000000390285, g: 0.044643402, b: 55.669647, a: 46.96429}
+    - _IslandBounds: {r: 53.88, g: 7.5, b: 42.6, a: 466.3}
     - _ShallowColor: {r: 0.03, g: 0.6399999, b: 0.77, a: 1}
     - _WaterColor: {r: 0.02, g: 0.31999996, b: 0.72, a: 1}
   m_BuildTextureStacks: []
