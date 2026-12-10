@@ -12,16 +12,24 @@ public class LiuQuestProximity : MonoBehaviour
 
     private void Awake()
     {
-        // 親オブジェクトのクエストと、シーン内のUIを取得する
         ownerQuest = GetComponentInParent<Quest>();
-        panelUI = FindFirstObjectByType<LiuQuestPanelUI>();
-
-        if (ownerQuest == null || panelUI == null)
+        if (ownerQuest == null)
         {
-            Debug.LogError(
-                "[LiuQuestProximity] Quest または LiuQuestPanelUI が見つかりません。",
-                this
-            );
+            Debug.LogError("[LiuQuestProximity] 親に Quest が見つかりません。", this);
+            return;
+        }
+
+        // 練習場は LIU_FIELD_NAVIGATION が距離を判定し、専用のHUDに案内を出す。
+        if (ownerQuest.GetComponentInParent<LIU_FIELD_QUEST_SITES>() != null)
+        {
+            enabled = false;
+            return;
+        }
+
+        panelUI = FindFirstObjectByType<LiuQuestPanelUI>();
+        if (panelUI == null)
+        {
+            Debug.LogError("[LiuQuestProximity] LiuQuestPanelUI が見つかりません。", this);
         }
     }
 
