@@ -129,4 +129,11 @@ public class FindLight : MiniGameObject
 
         }
     }
+
+    public override void ActivateGameClear()
+    {
+        base.ActivateGameClear();
+
+        m_shineProgress.FinishProgress();
+    }
 }
