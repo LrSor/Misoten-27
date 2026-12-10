@@ -9,14 +9,26 @@ public class LiuMatchaBowlDamage : MonoBehaviour
     [SerializeField, Min(0.1f)]
     private float m_breakAfterSeconds = 3f;
 
+    [Tooltip("対応アーマー装備時にひびの発生速度に加算する値（周／秒）")]
+    [SerializeField, Min(0f)] private float m_armorCrackSpeedBonus = 0.5f;
+
     [Header("実行中の確認用")]
     [SerializeField] private float m_overSpeedTime;
     [SerializeField] private bool m_isBroken;
 
     private LiuMatchaSpeedJudge m_speedJudge;
+    private bool m_equipArmorFlag;
     private bool m_judgeDisabledByDamage;
 
     public bool IsBroken => m_isBroken;
+    public bool IsOverCrackSpeed => m_speedJudge != null && m_speedJudge.isActiveAndEnabled
+        && m_speedJudge.CurrentState == LiuMatchaSpeedJudge.SpeedState.TooFast
+        && (!m_equipArmorFlag || m_speedJudge.CurrentSpeed > m_speedJudge.MaxGoodSpeed + m_armorCrackSpeedBonus);
+
+    public void SetCrackSpeed(bool equipArmorFlag)
+    {
+        m_equipArmorFlag = equipArmorFlag;
+    }
 
     private void Awake()
     {
@@ -35,17 +47,8 @@ public class LiuMatchaBowlDamage : MonoBehaviour
             return;
         }
 
-        // 判定が無効な間は連続時間をリセットする。
-        if (m_speedJudge == null ||
-            !m_speedJudge.isActiveAndEnabled)
-        {
-            m_overSpeedTime = 0f;
-            return;
-        }
-
-        // 速すぎる状態が途切れたら、連続時間をゼロにする。
-        if (m_speedJudge.CurrentState !=
-            LiuMatchaSpeedJudge.SpeedState.TooFast)
+        // ひびの発生速度以下に戻ったら、連続時間をリセットする。
+        if (!IsOverCrackSpeed)
         {
             m_overSpeedTime = 0f;
             return;

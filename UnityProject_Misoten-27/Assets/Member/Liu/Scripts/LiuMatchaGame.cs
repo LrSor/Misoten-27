@@ -40,6 +40,10 @@ public class LiuMatchaGame : MiniGame
     [Tooltip("横方向の揺れの回数（1秒あたり）")]
     [SerializeField, Min(0.1f)] private float m_shakeFrequency = 9f;
 
+    [Header("共通のアーマー判定導入前のテストシーン用")]
+    [SerializeField] private Inventory m_testInventory;
+    [SerializeField] private BaseArmorSO m_testArmor;
+
     private LiuMatchaWhiskController m_whisk;
     private LiuMatchaSpeedJudge m_speedJudge;
     private Camera m_matchaCamera;
@@ -97,6 +101,7 @@ public class LiuMatchaGame : MiniGame
     {
         base.Activate();
         if (!IsActive) return;
+        m_bowlDamage.SetCrackSpeed(this.GetIsArmored());
         m_stars = 0;
         m_remainingSeconds = m_timeLimit;
         m_waitForRatingFlag = false;
@@ -167,10 +172,21 @@ public class LiuMatchaGame : MiniGame
 
     private void EndRound(int stars, bool forcedFlag)
     {
+        FinishMiniGame(stars > 0);
         SetScore(stars);
         m_stars = stars;
         if (m_feedback != null) m_feedback.ShowFinish(stars, forcedFlag, false);
-        FinishMiniGame(stars > 0);
+    }
+
+    internal bool HasTestArmor()
+    {
+        if (m_testInventory == null || m_testArmor == null) return false;
+        int slotCount = Mathf.Min(2, m_testInventory.ArmorSlotCount);
+        for (int slotIndex = 0; slotIndex < slotCount; slotIndex++)
+        {
+            if (m_testInventory.GetArmorAt(slotIndex) == m_testArmor) return true;
+        }
+        return false;
     }
 
     private void EndOnTimeUp()
@@ -319,4 +335,10 @@ public class LiuMatchaGame : MiniGame
 
         Debug.Log("[抹茶] ミニゲーム終了", this);
     }
+}
+
+// 共通の MiniGame.GetIsArmored() がある版ではインスタンスメソッドが優先される。
+internal static class LIU_MATCHA_ARMOR_EXTENSIONS
+{
+    internal static bool GetIsArmored(this LiuMatchaGame game) => game.HasTestArmor();
 }

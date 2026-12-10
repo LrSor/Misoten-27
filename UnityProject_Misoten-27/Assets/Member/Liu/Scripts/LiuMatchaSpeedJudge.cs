@@ -52,6 +52,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     private LiuMatchaWhiskMotion m_whiskMotion;
 
     public float CurrentSpeed { get; private set; }
+    public float MaxGoodSpeed => m_maxGoodSpeed + m_roundSpeedBonus;
 
     public SpeedState CurrentState { get; private set; }
         = SpeedState.Stopped;
@@ -164,7 +165,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
         {
             nextState = SpeedState.TooSlow;
         }
-        else if (CurrentSpeed <= m_maxGoodSpeed + m_roundSpeedBonus)
+        else if (CurrentSpeed <= MaxGoodSpeed)
         {
             nextState = SpeedState.Good;
         }

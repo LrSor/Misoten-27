@@ -6,7 +6,7 @@ public class LiuMatchaBowlCrack : MonoBehaviour
 {
     [SerializeField] private Color m_crackColor = new Color(0.15f, 0.08f, 0.05f);
 
-    private LiuMatchaSpeedJudge m_speedJudge;
+    private LiuMatchaBowlDamage m_bowlDamage;
     private MeshRenderer m_crackRenderer;
     private Mesh m_crackMesh;
 
@@ -14,10 +14,10 @@ public class LiuMatchaBowlCrack : MonoBehaviour
     {
         var game = GetComponentInParent<LiuMatchaGame>();
         if (game != null)
-            m_speedJudge = game.GetComponentInChildren<LiuMatchaSpeedJudge>(true);
+            m_bowlDamage = game.GetComponentInChildren<LiuMatchaBowlDamage>(true);
 
         var bowlRenderer = GetComponentInChildren<MeshRenderer>(true);
-        if (m_speedJudge == null || bowlRenderer == null || bowlRenderer.sharedMaterial == null)
+        if (m_bowlDamage == null || bowlRenderer == null || bowlRenderer.sharedMaterial == null)
         {
             Debug.LogWarning("LiuMatchaMiniGame 内の LiuMatchaBowl に取り付けてください。", this);
             enabled = false;
@@ -43,10 +43,9 @@ public class LiuMatchaBowlCrack : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool tooFast = m_speedJudge.isActiveAndEnabled
-            && m_speedJudge.CurrentState == LiuMatchaSpeedJudge.SpeedState.TooFast;
-        if (m_crackRenderer.enabled != tooFast)
-            m_crackRenderer.enabled = tooFast;
+        bool showCrackFlag = m_bowlDamage.IsOverCrackSpeed;
+        if (m_crackRenderer.enabled != showCrackFlag)
+            m_crackRenderer.enabled = showCrackFlag;
     }
 
     private Bounds GetBowlBounds(MeshRenderer bowlRenderer)
