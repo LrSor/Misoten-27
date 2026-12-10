@@ -240,4 +240,18 @@ public class BlackCat : MiniGameObject
     {
         return m_eyeGlowingFlag;
     }
+
+    public override void ActivateGameClear()
+    {
+        base.ActivateGameClear();
+
+        m_sweat.gameObject.SetActive(false);
+    }
+
+    public override void UpdateGameClear()
+    {
+        base.UpdateGameClear();
+
+        
+    }
 }
