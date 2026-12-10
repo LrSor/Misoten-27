@@ -8,6 +8,8 @@ public class LiuMatchaGame : MiniGame
     [SerializeField] private GameObject m_gameOverPanel;
     [SerializeField] private GameObject m_scoreDisplay;
     [SerializeField, Min(1)] private int m_targetTurns = 10;
+    [SerializeField] private LIU_MINIGAME_FEEDBACK m_feedbackPrefab;
+    [SerializeField] private Text m_countdownText;
 
     [Header("制限時間と評価（仮）")]
     [SerializeField, Min(1f)] private float m_timeLimit = 30f;
@@ -44,7 +46,10 @@ public class LiuMatchaGame : MiniGame
     private float m_defaultCameraSize;
     private Vector3 m_defaultCameraPosition;
     private float m_shakeTime;
-    private float m_remainingSeconds;
+    private LIU_MINIGAME_FEEDBACK m_feedback;
+    private bool m_countdownFlag;
+    private bool m_viewFlag;
+    private bool m_waitForRatingFlag;
     private Text m_failureText;
     private string m_brokenBowlMessage;
 
@@ -68,6 +73,13 @@ public class LiuMatchaGame : MiniGame
         if (m_failureText != null)
             m_brokenBowlMessage = m_failureText.text;
 
+        if (m_feedbackPrefab != null && m_countdownText != null)
+        {
+            Canvas canvas = m_countdownText.GetComponentInParent<Canvas>(true);
+            if (canvas != null)
+                m_feedback = Instantiate(m_feedbackPrefab, canvas.transform, false);
+        }
+
         // Score の子に星を設定した場合は、親の数字だけを非表示にする。
         if (m_starText != null && m_scoreDisplay != null
             && m_scoreDisplay.TryGetComponent(out Text numberText))
@@ -84,7 +96,17 @@ public class LiuMatchaGame : MiniGame
     public override void Activate()
     {
         base.Activate();
+        if (!IsActive) return;
+        m_stars = 0;
         m_remainingSeconds = m_timeLimit;
+        m_waitForRatingFlag = false;
+        if (m_feedback != null)
+        {
+            m_feedback.ShowStart();
+            if (m_starText != null) m_starText.enabled = false;
+            var legacyLines = GetComponentInChildren<LiuMatchaSpeedLines>(true);
+            if (legacyLines != null) legacyLines.gameObject.SetActive(false);
+        }
         UpdateTimerDisplay();
         SetActionHintVisible(true);
         Debug.Log("[抹茶] ミニゲーム開始", this);
@@ -101,7 +123,7 @@ public class LiuMatchaGame : MiniGame
             if (m_failureText != null)
                 m_failureText.text = m_bowlDamage.IsBroken
                     ? m_brokenBowlMessage : "ゲームオーバー\n時間切れです。";
-            FinishMiniGame(false);
+            EndRound(0, !m_bowlDamage.IsBroken);
             return;
         }
 
@@ -113,7 +135,6 @@ public class LiuMatchaGame : MiniGame
             else if (m_remainingSeconds >= m_twoStarSeconds)
                 stars = 2;
 
-            SetScore(stars);
             if (m_starText != null)
                 m_starText.text = new string('★', stars);
             if (m_resultFace != null)
@@ -126,19 +147,75 @@ public class LiuMatchaGame : MiniGame
                     _ => null
                 };
             }
-            FinishMiniGame(true);
+            EndRound(stars, false);
             return;
         }
 
         base.UpdateMiniGame();
         var speed = m_speedJudge.CurrentState;
-        SetActionHintVisible(speed == LiuMatchaSpeedJudge.SpeedState.Stopped
-            || speed == LiuMatchaSpeedJudge.SpeedState.TooSlow);
+        bool promptFlag = speed == LiuMatchaSpeedJudge.SpeedState.Stopped
+            || speed == LiuMatchaSpeedJudge.SpeedState.TooSlow;
+        SetActionHintVisible(promptFlag);
+        if (m_feedback != null)
+            m_feedback.SetMotion(m_speedJudge.CurrentSpeed / m_speedAtFullZoom, promptFlag);
         SetSparklesVisible(speed == LiuMatchaSpeedJudge.SpeedState.Good);
         UpdateCameraZoom(m_speedJudge.CurrentSpeed);
         UpdateCameraShake(speed == LiuMatchaSpeedJudge.SpeedState.TooFast);
         m_remainingSeconds = Mathf.Max(0f, m_remainingSeconds - Time.deltaTime);
         UpdateTimerDisplay();
+    }
+
+    private void EndRound(int stars, bool forcedFlag)
+    {
+        SetScore(stars);
+        m_stars = stars;
+        if (m_feedback != null) m_feedback.ShowFinish(stars, forcedFlag, false);
+        FinishMiniGame(stars > 0);
+    }
+
+    private void EndOnTimeUp()
+    {
+        if (!IsActive || GetIsFinish()) return;
+        if (m_failureText != null) m_failureText.text = "ゲームオーバー\n時間切れです。";
+        EndRound(0, true);
+    }
+
+    private void LateUpdate()
+    {
+        if (m_feedback == null) return;
+        bool viewFlag = m_matchaCamera != null && m_matchaCamera.isActiveAndEnabled;
+        if (!viewFlag)
+        {
+            if (m_viewFlag)
+            {
+                m_feedback.ClearFeedback();
+                m_countdownText.enabled = true;
+            }
+            m_countdownFlag = false;
+            m_waitForRatingFlag = false;
+            m_viewFlag = false;
+            return;
+        }
+        m_viewFlag = true;
+        if (IsNetworkControlled && !IsNetworkAuthority) return;
+
+        // 共通システムのカウント開始に合わせて一度だけ Ready を表示する。
+        bool countdownFlag = m_countdownText.gameObject.activeInHierarchy;
+        if (countdownFlag && !m_countdownFlag)
+        {
+            m_countdownText.enabled = false;
+            m_feedback.ShowReady(m_questData != null ? (int)m_questData.group : 0);
+        }
+        m_countdownFlag = countdownFlag;
+
+        // Finish と星が着地するまで表情・失敗理由による重なりを避ける。
+        if (!m_waitForRatingFlag) return;
+        bool completeFlag = m_feedback.ResultComplete;
+        if (m_scoreDisplay != null)
+            m_scoreDisplay.SetActive(completeFlag && GetIsGameClear());
+        if (m_gameOverPanel != null)
+            m_gameOverPanel.SetActive(completeFlag && !GetIsGameClear());
+        m_waitForRatingFlag = !completeFlag;
     }
 
     private void UpdateCameraZoom(float turnsPerSecond)
@@ -181,13 +258,24 @@ public class LiuMatchaGame : MiniGame
             m_matchaCamera.orthographicSize = m_defaultCameraSize;
     }
 
+    private void OnEnable()
+    {
+        GAME_MANAGER.TimeUp += EndOnTimeUp;
+    }
+
     private void OnDisable()
     {
+        GAME_MANAGER.TimeUp -= EndOnTimeUp;
+        if (m_feedback != null) m_feedback.ClearFeedback();
+        m_countdownFlag = false;
+        m_viewFlag = false;
+        m_waitForRatingFlag = false;
         ResetCameraView();
     }
 
     private void SetActionHintVisible(bool visible)
     {
+        visible &= m_feedback == null;
         if (m_actionHint != null && m_actionHint.gameObject.activeSelf != visible)
             m_actionHint.gameObject.SetActive(visible);
     }
@@ -212,6 +300,7 @@ public class LiuMatchaGame : MiniGame
 
     public override void Deactivate()
     {
+        if (IsActive && !GetIsFinish()) EndRound(0, true);
         base.Deactivate();
         ResetCameraView();
         SetActionHintVisible(false);
@@ -219,7 +308,8 @@ public class LiuMatchaGame : MiniGame
         if (m_timerText != null)
             m_timerText.gameObject.SetActive(false);
 
-        if (GetIsFinish() && !GetIsGameClear())
+        m_waitForRatingFlag = m_feedback != null && GetIsFinish();
+        if (!m_waitForRatingFlag && GetIsFinish() && !GetIsGameClear())
         {
             if (m_scoreDisplay != null)
                 m_scoreDisplay.SetActive(false);

@@ -920,6 +920,8 @@ MonoBehaviour:
   m_gameOverPanel: {fileID: 6807314646420757200}
   m_scoreDisplay: {fileID: 9217939556297877653}
   m_targetTurns: 10
+  m_feedbackPrefab: {fileID: 1003, guid: 503fd92e0a39454d9b1870ecb43d30dd, type: 3}
+  m_countdownText: {fileID: 7330772994942494980}
   m_timeLimit: 30
   m_twoStarSeconds: 7
   m_threeStarSeconds: 15

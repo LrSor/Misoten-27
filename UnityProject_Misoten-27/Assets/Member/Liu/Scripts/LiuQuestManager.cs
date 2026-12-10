@@ -26,6 +26,7 @@ public class LiuQuestManager : BaseManager<LiuQuestManager>
     // 各クエストが生成された元の地点を記録する
     private Dictionary<Quest, Transform> activeQuestPointMap =
         new Dictionary<Quest, Transform>();
+    public IEnumerable<Quest> ActiveQuests => activeQuestPointMap.Keys;
     private Dictionary<GroupType, Transform> lastFreedPointMap = new Dictionary<GroupType, Transform>();
     private readonly List<LiuQuestGroupColor> m_questMarks = new List<LiuQuestGroupColor>();
 

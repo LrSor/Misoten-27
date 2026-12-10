@@ -12,6 +12,7 @@ public class LIU_FIRST_PERSON_VIEW : MonoBehaviour
 
     private const float MAX_PITCH = 85f;
     private Transform m_player;
+    public Transform ViewPlayer => m_player;
     private float m_yaw;
     private float m_pitch;
     private bool m_captureFlag;

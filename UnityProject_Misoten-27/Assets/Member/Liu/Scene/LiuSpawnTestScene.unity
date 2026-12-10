@@ -2621,6 +2621,8 @@ GameObject:
   - component: {fileID: 1813425804}
   - component: {fileID: 1813425807}
   - component: {fileID: 1813425808}
+  - component: {fileID: 1813425809}
+  - component: {fileID: 1813425810}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2628,6 +2630,31 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1813425809
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813425803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fbaa2fa6f654d0c95812f12c61bf583, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CODEX_FIELD_INVENTORY
+--- !u!114 &1813425810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1813425803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4def81e5e7224bcea8d83cb6dcbe72bc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LIU_FIELD_NAVIGATION
+  m_catalog: {fileID: 11400000, guid: d8207af1bdea4049ad661a77291d1003, type: 2}
 --- !u!81 &1813425804
 AudioListener:
   m_ObjectHideFlags: 0
@@ -3462,6 +3489,8 @@ MonoBehaviour:
   m_pickupKey: 20
   m_keyboardPlayerName: Player_1
   m_pickupText: {fileID: 1685090715}
+  m_navigation: {fileID: 1813425810}
+  m_inventory: {fileID: 1813425809}
 --- !u!1 &2115862747
 GameObject:
   m_ObjectHideFlags: 0

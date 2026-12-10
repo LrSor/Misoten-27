@@ -5,10 +5,14 @@ using UnityEngine.UI;
 public sealed class CODEX_FIELD_HUD : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float m_fieldSeconds = 180f;
-    [SerializeField] private TMP_Text m_timeText;
-    [SerializeField] private TMP_Text m_timeShadowText;
-    [SerializeField] private TMP_Text m_starCountText;
-    [SerializeField] private TMP_Text m_starShadowText;
+    [SerializeField] private LIU_SPRITE_NUMBER m_clock;
+    [SerializeField] private LIU_SPRITE_NUMBER m_score;
+    [SerializeField] private LIU_SPRITE_NUMBER m_countdown;
+    [SerializeField] private Image m_banner;
+    [SerializeField] private Sprite m_start;
+    [SerializeField] private Sprite m_finish;
+    [SerializeField, Min(1)] private int m_warningSeconds = 30;
+    [SerializeField, Min(1)] private int m_urgentSeconds = 10;
     [SerializeField] private CODEX_FIELD_INVENTORY m_inventory;
     [SerializeField] private Image[] m_slotImages;
     [SerializeField] private TMP_Text[] m_slotTexts;
@@ -16,25 +20,99 @@ public sealed class CODEX_FIELD_HUD : MonoBehaviour
     [SerializeField] private Sprite[] m_itemIcons;
 
     private float m_remainingSeconds;
-    private int m_displayedSeconds = -1;
+    private float m_countdownSeconds = 3f;
+    private float m_startSeconds;
+    private float m_clockPulse;
+    private float m_scorePulse;
+    private int m_previousSeconds = int.MaxValue;
     private int m_displayedStars = -1;
+    private int m_exerciseStars;
+    private bool m_startedFlag;
     private int m_frontItemId = -1;
     private int m_backItemId = -1;
+
+    public CODEX_FIELD_INVENTORY Inventory => m_inventory;
+    public bool IsRoundActive => m_startedFlag && m_remainingSeconds > 0f;
+    public bool HasEnded => m_startedFlag && m_remainingSeconds <= 0f;
 
     private void Awake()
     {
         m_remainingSeconds = m_fieldSeconds;
+        m_banner.gameObject.SetActive(false);
+        m_countdown.gameObject.SetActive(true);
+    }
+
+    private void Update()
+    {
+        GAME_MANAGER manager = GAME_MANAGER.Instance;
+        float step = Time.deltaTime;
+        if (!m_startedFlag)
+        {
+            if (manager == null || !manager.IsWaitingForCountdown)
+                m_countdownSeconds = Mathf.Max(0f, m_countdownSeconds - step);
+            bool startFlag = manager != null ? manager.IsPlaying : m_countdownSeconds <= 0f;
+            m_countdown.gameObject.SetActive(!startFlag && (manager == null || !manager.IsWaitingForCountdown));
+            if (startFlag)
+            {
+                m_startedFlag = true;
+                m_startSeconds = 0.68f;
+                m_banner.sprite = m_start;
+                m_banner.gameObject.SetActive(true);
+            }
+            else
+            {
+                int number = Mathf.Max(1, Mathf.CeilToInt(m_countdownSeconds));
+                float pop = Mathf.Pow(Mathf.Clamp01(1f - (number - m_countdownSeconds) / 0.48f), 2f);
+                m_countdown.SetValue(number);
+                m_countdown.rectTransform.localScale = Vector3.one * (1f + 1.35f * pop);
+                m_countdown.rectTransform.localRotation = Quaternion.Euler(0, 0, -65f * pop);
+            }
+        }
+        else if (manager == null)
+            m_remainingSeconds = Mathf.Max(0f, m_remainingSeconds - step);
+        if (manager != null) m_remainingSeconds = manager.RemainingTime;
+
+        if (m_startSeconds > 0f)
+        {
+            float progress = 1f - m_startSeconds / 0.68f;
+            m_banner.rectTransform.localScale = Vector3.one * (1f + progress * 0.75f);
+            m_banner.color = new Color(1f, 1f, 1f, 1f - progress);
+            m_startSeconds = Mathf.Max(0f, m_startSeconds - step);
+            if (m_startSeconds == 0f) m_banner.gameObject.SetActive(false);
+        }
+        int seconds = Mathf.CeilToInt(m_remainingSeconds);
+        if (seconds != m_previousSeconds)
+        {
+            if (m_previousSeconds <= Mathf.CeilToInt(m_fieldSeconds) &&
+                ((m_previousSeconds > m_warningSeconds && seconds <= m_warningSeconds) ||
+                 (seconds > 0 && seconds <= m_urgentSeconds)))
+                m_clockPulse = 1f;
+            m_previousSeconds = seconds;
+            m_clock.SetValue(seconds);
+            if (HasEnded)
+            {
+                m_banner.sprite = m_finish;
+                m_banner.color = Color.white;
+                m_banner.rectTransform.localScale = Vector3.one;
+                m_banner.gameObject.SetActive(true);
+            }
+        }
+        m_clock.rectTransform.localScale = Vector3.one * (1f + m_clockPulse * 0.28f);
+        m_clock.color = seconds <= m_urgentSeconds ? new Color(1f, 0.52f, 0.46f) : Color.white;
+        m_clockPulse = Mathf.MoveTowards(m_clockPulse, 0f, step * 2.3f);
+        int stars = GAME_SCORE.GetPlayerScore(0) + (manager == null ? m_exerciseStars : 0);
+        if (stars != m_displayedStars)
+        {
+            if (m_displayedStars >= 0 && stars > m_displayedStars) m_scorePulse = 1f;
+            m_displayedStars = stars;
+            m_score.SetValue(stars);
+        }
+        m_score.rectTransform.localScale = Vector3.one * (1f + m_scorePulse * 0.22f);
+        m_scorePulse = Mathf.MoveTowards(m_scorePulse, 0f, step * 2.5f);
     }
 
     private void LateUpdate()
     {
-        // 共通の進行役がある場合はその時計を表示し、単独実行時は自分で時間を計る。
-        GAME_MANAGER manager = GAME_MANAGER.Instance;
-        m_remainingSeconds = manager != null
-            ? manager.RemainingTime
-            : Mathf.Max(0f, m_remainingSeconds - Time.deltaTime);
-        DisplayNumber(Mathf.CeilToInt(m_remainingSeconds), ref m_displayedSeconds, m_timeText, m_timeShadowText);
-        DisplayNumber(GAME_SCORE.GetPlayerScore(0), ref m_displayedStars, m_starCountText, m_starShadowText);
 
         int frontItemId = m_inventory != null ? m_inventory.FrontItemId : 0;
         int backItemId = m_inventory != null ? m_inventory.BackItemId : 0;
@@ -42,13 +120,11 @@ public sealed class CODEX_FIELD_HUD : MonoBehaviour
         DisplaySlot(1, backItemId, ref m_backItemId);
     }
 
-    private static void DisplayNumber(int value, ref int previousValue, TMP_Text label, TMP_Text shadow)
+    public void AwardStars(int stars)
     {
-        if (previousValue == value) return;
-        previousValue = value;
-        string number = value.ToString();
-        label.text = number;
-        shadow.text = number;
+        if (stars <= 0 || !IsRoundActive) return;
+        if (GAME_MANAGER.Instance != null) GAME_SCORE.AddScore(0, stars);
+        else m_exerciseStars += stars;
     }
 
     private void DisplaySlot(int slot, int itemId, ref int previousItemId)

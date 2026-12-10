@@ -20,13 +20,26 @@ public sealed class CODEX_FIELD_PLAYER : MonoBehaviour
     [SerializeField] private Vector2 m_fieldHalfSize = new Vector2(7.5f, 7.5f);
 
     private CODEX_FIELD_INVENTORY m_inventory;
+    private LIU_FIELD_NAVIGATION m_navigation;
     private float m_yaw;
     private float m_pitch;
     private bool m_captureFlag;
+    private float m_tackleEnd;
+    private float m_nextTackle;
+    private Vector2 m_tackleDirection;
+    public bool IsTackling => isActiveAndEnabled && Time.time < m_tackleEnd;
 
     private void Awake()
     {
         m_inventory = GetComponent<CODEX_FIELD_INVENTORY>();
+        m_navigation = GetComponent<LIU_FIELD_NAVIGATION>();
+        foreach (PICKUP_POINT pickup in m_pickups)
+        {
+            if (pickup.m_marker == null) continue;
+            if (!pickup.m_marker.TryGetComponent(out LIU_FIELD_RECEIVER receiver))
+                receiver = pickup.m_marker.gameObject.AddComponent<LIU_FIELD_RECEIVER>();
+            receiver.ItemId = pickup.m_itemId;
+        }
         m_yaw = transform.eulerAngles.y;
         m_pitch = Mathf.DeltaAngle(0f, transform.eulerAngles.x);
     }
@@ -58,17 +71,33 @@ public sealed class CODEX_FIELD_PLAYER : MonoBehaviour
             if (keyboard.dKey.isPressed) input.x += 1f;
             if (keyboard.aKey.isPressed) input.x -= 1f;
         }
-        MovePlayer(Vector2.ClampMagnitude(input, 1f));
+        input = Vector2.ClampMagnitude(input, 1f);
+        bool tackleFlag = (keyboard != null && (keyboard.leftShiftKey.wasPressedThisFrame || keyboard.rightShiftKey.wasPressedThisFrame))
+            || (gamepad != null && gamepad.leftStickButton.wasPressedThisFrame);
+        if (tackleFlag && Time.time >= m_nextTackle)
+        {
+            m_tackleDirection = input.sqrMagnitude > 0.01f ? input.normalized : Vector2.up;
+            m_tackleEnd = Time.time + 0.26f;
+            m_nextTackle = Time.time + 0.9f;
+        }
+        MovePlayer(IsTackling ? m_tackleDirection * 2.7f : input);
 
-        if ((keyboard != null && keyboard.tabKey.wasPressedThisFrame)
-            || PressSwapButton(gamepad))
+        if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
             m_inventory.SwapItems();
 
-        if (keyboard != null && keyboard.fKey.wasPressedThisFrame)
-            CollectNearestItem();
+        bool collectFlag = keyboard != null && keyboard.fKey.wasPressedThisFrame;
+        bool actionFlag = PressSwapButton(gamepad);
+        bool enterQuestFlag = actionFlag && m_navigation != null && m_navigation.isActiveAndEnabled
+            && m_navigation.TryGetNearbyQuest(out _, out _, out _);
+        if (collectFlag || (actionFlag && !enterQuestFlag))
+        {
+            bool collectedFlag = CollectNearestItem();
+            if (actionFlag && !enterQuestFlag && !collectedFlag)
+                m_inventory.SwapItems();
+        }
     }
 
-    private static bool PressSwapButton(Gamepad gamepad)
+    public static bool PressSwapButton(Gamepad gamepad)
     {
         if (gamepad == null) return false;
         // Switch Pro は右、Xbox は下が物理 A ボタン。
@@ -86,7 +115,7 @@ public sealed class CODEX_FIELD_PLAYER : MonoBehaviour
         transform.position = position;
     }
 
-    private void CollectNearestItem()
+    private bool CollectNearestItem()
     {
         int nearestIndex = -1;
         float nearestDistance = m_pickupRadius * m_pickupRadius;
@@ -101,11 +130,12 @@ public sealed class CODEX_FIELD_PLAYER : MonoBehaviour
             nearestDistance = distance;
             nearestIndex = i;
         }
-        if (nearestIndex < 0) return;
+        if (nearestIndex < 0) return false;
 
         PICKUP_POINT pickup = m_pickups[nearestIndex];
-        if (m_inventory.TryCollect(pickup.m_itemId))
-            pickup.m_marker.gameObject.SetActive(false);
+        if (!m_inventory.TryCollect(pickup.m_itemId)) return false;
+        pickup.m_marker.gameObject.SetActive(false);
+        return true;
     }
 
     private void CaptureCursor()
@@ -125,6 +155,7 @@ public sealed class CODEX_FIELD_PLAYER : MonoBehaviour
 
     private void OnDisable()
     {
+        m_tackleEnd = 0f;
         ReleaseCursor();
     }
 }
