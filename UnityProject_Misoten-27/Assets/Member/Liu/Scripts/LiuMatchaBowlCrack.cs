@@ -2,22 +2,37 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(100)]
 public class LiuMatchaBowlCrack : MonoBehaviour
 {
     [SerializeField] private Color m_crackColor = new Color(0.15f, 0.08f, 0.05f);
 
-    private LiuMatchaSpeedJudge m_speedJudge;
+    // 縁の左上、右上、下。各線は外側から内側へ伸びる。座標は茶碗の半径に対する比率。
+    private static readonly Vector2[][] CRACK_PATHS =
+    {
+        new[] { new Vector2(-0.926f, 0.315f), new Vector2(-0.936f, 0.240f),
+                new Vector2(-0.912f, 0.203f), new Vector2(-0.929f, 0.143f), new Vector2(-0.924f, 0.067f) },
+        new[] { new Vector2(0.908f, 0.373f), new Vector2(0.918f, 0.309f),
+                new Vector2(0.904f, 0.268f), new Vector2(0.916f, 0.229f), new Vector2(0.911f, 0.176f) },
+        new[] { new Vector2(0.035f, -0.970f), new Vector2(0.007f, -0.948f),
+                new Vector2(-0.046f, -0.952f), new Vector2(-0.074f, -0.931f), new Vector2(-0.126f, -0.920f) }
+    };
+    private const int SEGMENTS_PER_CRACK = 32;
+    private const int INDICES_PER_SEGMENT = 6;
+
+    private LiuMatchaBowlDamage m_bowlDamage;
     private MeshRenderer m_crackRenderer;
     private Mesh m_crackMesh;
+    private int m_visibleSegments;
 
     private void Awake()
     {
         var game = GetComponentInParent<LiuMatchaGame>();
         if (game != null)
-            m_speedJudge = game.GetComponentInChildren<LiuMatchaSpeedJudge>(true);
+            m_bowlDamage = game.GetComponentInChildren<LiuMatchaBowlDamage>(true);
 
         var bowlRenderer = GetComponentInChildren<MeshRenderer>(true);
-        if (m_speedJudge == null || bowlRenderer == null || bowlRenderer.sharedMaterial == null)
+        if (m_bowlDamage == null || bowlRenderer == null || bowlRenderer.sharedMaterial == null)
         {
             Debug.LogWarning("LiuMatchaMiniGame 内の LiuMatchaBowl に取り付けてください。", this);
             enabled = false;
@@ -38,15 +53,25 @@ public class LiuMatchaBowlCrack : MonoBehaviour
         colors.SetColor("_BaseColor", m_crackColor);
         colors.SetColor("_Color", m_crackColor);
         m_crackRenderer.SetPropertyBlock(colors);
-        m_crackRenderer.enabled = false;
+        SetVisibleSegments(0);
     }
 
     private void LateUpdate()
     {
-        bool tooFast = m_speedJudge.isActiveAndEnabled
-            && m_speedJudge.CurrentState == LiuMatchaSpeedJudge.SpeedState.TooFast;
-        if (m_crackRenderer.enabled != tooFast)
-            m_crackRenderer.enabled = tooFast;
+        float progress = m_bowlDamage.isActiveAndEnabled ? m_bowlDamage.CrackProgress : 0f;
+        int segments = Mathf.CeilToInt(progress * CRACK_PATHS.Length * SEGMENTS_PER_CRACK);
+        if (segments != m_visibleSegments)
+            SetVisibleSegments(segments);
+    }
+
+    private void SetVisibleSegments(int count)
+    {
+        // 頂点は作り直さず、ひびの先端までの三角形だけを描く。
+        var section = m_crackMesh.GetSubMesh(0);
+        section.indexCount = count * INDICES_PER_SEGMENT;
+        m_crackMesh.SetSubMesh(0, section, MeshUpdateFlags.DontRecalculateBounds);
+        m_crackRenderer.enabled = count > 0;
+        m_visibleSegments = count;
     }
 
     private Bounds GetBowlBounds(MeshRenderer bowlRenderer)
@@ -66,36 +91,51 @@ public class LiuMatchaBowlCrack : MonoBehaviour
         return bounds;
     }
 
+    private static Vector2 SamplePath(Vector2[] path, float progress)
+    {
+        float cursor = Mathf.Clamp01(progress) * (path.Length - 1);
+        int edge = Mathf.Min(Mathf.FloorToInt(cursor), path.Length - 2);
+        return Vector2.Lerp(path[edge], path[edge + 1], cursor - edge);
+    }
+
     private static Mesh CreateCrackMesh(Bounds bowl)
     {
-        // 六角形の白い縁に沿う、先端が細い一本のヒビと短い枝。
-        // x,z はそれぞれ中心から縁までの半径を 1 とした値。
-        Vector2[] outline =
+        int verticesPerCrack = 2 * (SEGMENTS_PER_CRACK + 1);
+        var vertices = new Vector3[CRACK_PATHS.Length * verticesPerCrack];
+        var triangles = new int[CRACK_PATHS.Length * SEGMENTS_PER_CRACK * INDICES_PER_SEGMENT];
+        float surfaceY = bowl.max.y + 0.002f * bowl.size.y;
+        int index = 0;
+
+        for (int stroke = 0; stroke < CRACK_PATHS.Length; stroke++)
         {
-            new Vector2(0.992f,  0.26f),
-            new Vector2(0.923f,  0.14f), new Vector2(0.946f,  0.14f),
-            new Vector2(0.942f,  0.08f), new Vector2(0.966f,  0.08f),
-            new Vector2(0.894f,  0.00f), new Vector2(0.919f,  0.00f),
-            new Vector2(0.914f, -0.07f), new Vector2(0.930f, -0.07f),
-            new Vector2(0.882f, -0.20f),
-            new Vector2(0.921f, -0.015f), new Vector2(0.949f, 0.012f),
-            new Vector2(0.953f, -0.002f), new Vector2(0.987f, -0.035f)
-        };
-        var vertices = new Vector3[outline.Length];
-        float surfaceY = bowl.max.y + 0.006f * bowl.size.y;
-        for (int i = 0; i < vertices.Length; i++)
-        {
-            vertices[i] = new Vector3(
-                bowl.center.x + outline[i].x * bowl.extents.x, surfaceY,
-                bowl.center.z + outline[i].y * bowl.extents.z);
+            var path = CRACK_PATHS[stroke];
+            for (int step = 0; step <= SEGMENTS_PER_CRACK; step++)
+            {
+                float t = (float)step / SEGMENTS_PER_CRACK;
+                var center = SamplePath(path, t);
+                float interval = 1f / SEGMENTS_PER_CRACK;
+                var tangent = (SamplePath(path, t + interval) - SamplePath(path, t - interval)).normalized;
+                var side = new Vector2(-tangent.y, tangent.x) * Mathf.Lerp(0.009f, 0.001f, t);
+                var point = new Vector3(bowl.center.x + center.x * bowl.extents.x, surfaceY,
+                    bowl.center.z + center.y * bowl.extents.z);
+                var offset = new Vector3(side.x * bowl.extents.x, 0f, side.y * bowl.extents.z);
+                int pair = stroke * verticesPerCrack + 2 * step;
+                vertices[pair] = point + offset;
+                vertices[pair + 1] = point - offset;
+
+                if (step == SEGMENTS_PER_CRACK) continue;
+                triangles[index++] = pair;
+                triangles[index++] = pair + 2;
+                triangles[index++] = pair + 1;
+                triangles[index++] = pair + 1;
+                triangles[index++] = pair + 2;
+                triangles[index++] = pair + 3;
+            }
         }
-        var mesh = new Mesh { name = "Matcha bowl rim crack" };
+
+        var mesh = new Mesh { name = "Matcha bowl rim cracks" };
         mesh.vertices = vertices;
-        mesh.triangles = new[]
-        {
-            0, 2, 1,  1, 2, 3,  2, 4, 3,  3, 4, 5,  4, 6, 5,
-            5, 6, 7,  6, 8, 7,  7, 8, 9,  6, 11, 10,  11, 12, 10,  11, 13, 12
-        };
+        mesh.triangles = triangles;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return mesh;
@@ -103,8 +143,8 @@ public class LiuMatchaBowlCrack : MonoBehaviour
 
     private void OnDisable()
     {
-        if (m_crackRenderer != null)
-            m_crackRenderer.enabled = false;
+        if (m_crackRenderer != null && m_visibleSegments != 0)
+            SetVisibleSegments(0);
     }
 
     private void OnDestroy()

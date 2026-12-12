@@ -122,6 +122,7 @@ GameObject:
   - component: {fileID: 4542409709774319623}
   - component: {fileID: 1395389041704191699}
   - component: {fileID: 1488011387658057775}
+  - component: {fileID: 1513099173336819020}
   m_Layer: 0
   m_Name: LiuPartObject
   m_TagString: Untagged
@@ -129,6 +130,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1513099173336819020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9017111502997211669}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97c3074190784220ba9c7ed45087f82f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LIU_FIELD_RECEIVER
 --- !u!4 &5448109495064707615
 Transform:
   m_ObjectHideFlags: 0
