@@ -35,11 +35,11 @@ public class GRAFFITI_GAME : MiniGame
     [Header("クリア条件")]
     [Tooltip("汚れの段階の数")]
     [SerializeField]
-    private int m_stageCount = 5;
+    private int m_stageCount = 4;
 
     [Tooltip("1 段階汚れを落とすのに必要な回数")]
     [SerializeField]
-    private int m_swingsPerStage = 10;
+    private int m_swingsPerStage = 12;
 
     [Tooltip("制限時間（秒）。0 なら制限なし。時間切れはゲームオーバー")]
     [SerializeField]
@@ -52,7 +52,7 @@ public class GRAFFITI_GAME : MiniGame
     [Header("カメラ")]
     [Tooltip("汚れの段階ごとの画角（小さいほどズーム）。左から、汚れが一番ひどいとき → きれいになったとき")]
     [SerializeField]
-    private float[] m_fovByStage = { 60f, 55f, 50f, 45f, 40f, 60f };
+    private float[] m_fovByStage = { 60f, 55f, 50f, 45f, 60f };
 
     [Tooltip("1 段階落ちたときのカメラのゆれ（m）")]
     [SerializeField]

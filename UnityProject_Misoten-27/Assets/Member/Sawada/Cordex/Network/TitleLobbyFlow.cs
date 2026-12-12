@@ -432,6 +432,10 @@ namespace Sawada.Cordex
                     { guest.inLobby = true; BroadcastRoom(); }
                     else if (packet.kind == "loaded" && loading && !guest.ready && !string.IsNullOrEmpty(packet.catalog))
                     { guest.ready = true; guest.catalog = packet.catalog; }
+                    // 鈴木追加：読み込み開始（load）と行き違いで届いた準備OK・到着の知らせは無視する
+                    //（Host が先に準備OK → Client の準備OK で即スタート、のときに起きて通信エラーになっていた）
+                    else if (loading && !guest.ready && (packet.kind == "prepared" || packet.kind == "lobby-arrived"))
+                    { }
                     else if (packet.kind != "ping" || guest.ready)
                     { Reject(guest, "Unexpected lobby message.", now); break; }
                     guest.received = now;
@@ -551,6 +555,9 @@ namespace Sawada.Cordex
         {
             if ((!menu && !busy) || handedOff) return;
             if (SceneManager.GetActiveScene().name == resultSceneName) return;
+            // 鈴木追加：showLobbyMenu が OFF のときは、部屋を作る・入るシーン以外では出さない
+            //（ゲーム終了 → リザルトの読み込み中や、ゲームの読み込み中に、ゲーム画面の上に出てしまうため）
+            if (!showLobbyMenu && SceneManager.GetActiveScene().name != titleSceneName) return;
             if (SceneManager.GetActiveScene().name == lobbySceneName && (PlayerLobbyView.Active != null || !showLobbyMenu)) return; // 鈴木追加：showLobbyMenu
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             float scale = Mathf.Min(Screen.width / 900f, Screen.height / 650f);

@@ -323,7 +323,7 @@ public class SALVAGE_GAME : MiniGame
         float speed = m_net[6];
 
         // 振動の合図が届いたら、この PC の Joy-Con を震わせる
-        m_viewRumble.UpdateClient(m_net[7], m_net[8], m_net[9]);
+        m_viewRumble.UpdateClient(this, m_net[7], m_net[8], m_net[9]);
 
         if ((int)state != m_viewState)
         {

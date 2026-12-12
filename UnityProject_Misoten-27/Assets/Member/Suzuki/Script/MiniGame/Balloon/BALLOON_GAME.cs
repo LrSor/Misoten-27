@@ -357,7 +357,7 @@ public class BALLOON_GAME : MiniGame
         m_throwWindowTimer = MINIGAME_NET_STATE.ToBool(m_net[13]) ? 1f : 0f;
 
         // 振動の合図が届いたら、この PC の Joy-Con を震わせる
-        m_viewRumble.UpdateClient(m_net[15], m_net[16], m_net[17]);
+        m_viewRumble.UpdateClient(this, m_net[15], m_net[16], m_net[17]);
 
         // 風船
         if (m_flight != null)

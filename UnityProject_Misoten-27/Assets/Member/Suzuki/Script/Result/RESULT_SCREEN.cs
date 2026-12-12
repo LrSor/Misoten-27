@@ -500,7 +500,17 @@ public class RESULT_SCREEN : MonoBehaviour
     IEnumerator Play()
     {
         // ① 表彰台：全体
-        yield return Fade(1f, 0f);
+        if (RESULT_TRANSITION.IsPlaying)
+        {
+            // ゲームからのトランジション（板が通り抜ける）で表彰台を見せるので、黒からは始めない
+            SetFade(0f);
+
+            while (RESULT_TRANSITION.IsPlaying) yield return null;
+        }
+        else
+        {
+            yield return Fade(1f, 0f);
+        }
         yield return new WaitForSeconds(m_overviewTime);
 
         // 1位を強調（スポットライト・紙吹雪・カメラを寄せる）
