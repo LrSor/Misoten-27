@@ -155,6 +155,7 @@ public class BALLOON_GAME : MiniGame
     private bool m_viewCaught;
     private bool m_viewHeld;
     private bool m_viewEnough;
+    private readonly MINIGAME_RUMBLE m_viewRumble = new MINIGAME_RUMBLE();
 
     public override float NetworkRemainingSeconds { get { return Mathf.Max(0f, m_timeLeft); } }
 
@@ -275,7 +276,20 @@ public class BALLOON_GAME : MiniGame
         m_net[13] = MINIGAME_NET_STATE.Bool(m_throwWindowTimer > 0f);
         m_net[14] = MINIGAME_NET_STATE.Bool(m_spinEnough);
 
+        // 振動の合図（回数・強さ・長さ）
+        if (m_input != null)
+        {
+            if (!isActive) m_input.NetworkRumble.Reset();
+
+            m_net[15] = m_input.NetworkRumble.Count;
+            m_net[16] = m_input.NetworkRumble.Strength;
+            m_net[17] = m_input.NetworkRumble.Seconds;
+        }
+
         MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
+
+        // Host 自身のプレイヤーが遊んでいるなら、ここで震わせる
+        if (m_input != null) m_input.NetworkRumble.UpdateHost(this);
     }
 
     void LateUpdate()
@@ -295,6 +309,7 @@ public class BALLOON_GAME : MiniGame
             m_viewNotEnoughCount = 0;
             m_viewCaught = false;
             m_speedLinesTimer = 0f;
+            m_viewRumble.Reset();
 
             if (isActive)
             {
@@ -340,6 +355,9 @@ public class BALLOON_GAME : MiniGame
         m_viewHeld = MINIGAME_NET_STATE.ToBool(m_net[11]);
         m_viewEnough = MINIGAME_NET_STATE.ToBool(m_net[12]);
         m_throwWindowTimer = MINIGAME_NET_STATE.ToBool(m_net[13]) ? 1f : 0f;
+
+        // 振動の合図が届いたら、この PC の Joy-Con を震わせる
+        m_viewRumble.UpdateClient(m_net[15], m_net[16], m_net[17]);
 
         // 風船
         if (m_flight != null)

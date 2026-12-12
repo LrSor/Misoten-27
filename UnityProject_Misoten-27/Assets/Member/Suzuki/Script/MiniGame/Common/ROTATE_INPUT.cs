@@ -305,10 +305,20 @@ public class ROTATE_INPUT : MiniGameObject
         m_isSwungDown = true;
     }
 
+    // 通信中の振動の合図（Host で記録 → ミニゲームが Client へ送る）
+    public MINIGAME_RUMBLE NetworkRumble { get; } = new MINIGAME_RUMBLE();
+
     // Joy-Con を振動させる（自分の PC の Joy-Con だけ）
     //   strength：強さ（0～1）、seconds：長さ（秒）
+    //   通信中は、遊んでいる人の Joy-Con を震わせるために合図として記録する
     public void Rumble(float strength = 0.6f, float seconds = 0.4f)
     {
+        if (IsNetworkControlled)
+        {
+            NetworkRumble.Request(strength, seconds);
+            return;
+        }
+
         if (m_joycon == null)
         {
             return;

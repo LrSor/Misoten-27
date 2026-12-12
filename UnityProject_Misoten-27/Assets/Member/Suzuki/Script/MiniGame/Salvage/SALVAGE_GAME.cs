@@ -182,6 +182,7 @@ public class SALVAGE_GAME : MiniGame
     private bool m_viewActive;
     private int m_viewState = -1;
     private bool m_viewSlow;
+    private readonly MINIGAME_RUMBLE m_viewRumble = new MINIGAME_RUMBLE();
 
     public override float NetworkRemainingSeconds { get { return Mathf.Max(0f, m_timeLeft); } }
 
@@ -254,7 +255,20 @@ public class SALVAGE_GAME : MiniGame
         m_net[5] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.TurnRate < m_weakRate);
         m_net[6] = m_input != null ? m_input.Speed01 : 0f;
 
+        // 振動の合図（回数・強さ・長さ）
+        if (m_input != null)
+        {
+            if (!isActive) m_input.NetworkRumble.Reset();
+
+            m_net[7] = m_input.NetworkRumble.Count;
+            m_net[8] = m_input.NetworkRumble.Strength;
+            m_net[9] = m_input.NetworkRumble.Seconds;
+        }
+
         MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
+
+        // Host 自身のプレイヤーが遊んでいるなら、ここで震わせる
+        if (m_input != null) m_input.NetworkRumble.UpdateHost(this);
     }
 
     void LateUpdate()
@@ -270,6 +284,7 @@ public class SALVAGE_GAME : MiniGame
         {
             m_viewActive = isActive;
             m_viewState = -1;
+            m_viewRumble.Reset();
 
             if (isActive)
             {
@@ -306,6 +321,9 @@ public class SALVAGE_GAME : MiniGame
         m_weakTime = tension * Mathf.Max(0.1f, m_breakTime);
         m_viewSlow = MINIGAME_NET_STATE.ToBool(m_net[5]);
         float speed = m_net[6];
+
+        // 振動の合図が届いたら、この PC の Joy-Con を震わせる
+        m_viewRumble.UpdateClient(m_net[7], m_net[8], m_net[9]);
 
         if ((int)state != m_viewState)
         {
