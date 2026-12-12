@@ -5,12 +5,14 @@
 - Unity プロジェクトのルートは `D:\制作\Unity\UnityProjects\Misoten-27\UnityProject_Misoten-27` とする。
 - 本ファイルのパス表記は、特記がなければ上記プロジェクトルートからの相対パスとする。
 - 作業前に適用される AGENTS.md と既存の変更内容を確認する。ユーザーや他の作業者による変更を上書き・取り消ししない。
+- バックアップは不要とする。ユーザーから明示的に依頼されない限り、バックアップ用のファイル・フォルダーや複製を作成しない。作業対象として依頼された複製はこの制約に含めない。
 - 指定範囲外の変更が必要な場合は、変更せず、必要なパスと理由を提示してユーザーに確認する。
 
 ## Assets 内の編集範囲
 
-- `Assets` 内で編集・作成・削除・移動・名前変更できる範囲は、`Assets/Member/Sawada/` 配下のみとする。
-- `Assets/Member/Sawada/` の外にあるアセットと `.meta` ファイルは変更しない。参照・調査は可能とする。
+- `Assets` 内で編集・作成・削除・移動・名前変更できる範囲は、原則として `Assets/Member/Sawada/` 配下のみとする。
+- 例外として、後述の Scene 一覧に明記した `Assets/Main_KAri/Scene/` 内の3シーンは、既存 `.unity` ファイルの編集のみ許可する。
+- 上記の例外を除き、`Assets/Member/Sawada/` の外にあるアセットと `.meta` ファイルは変更しない。参照・調査は可能とする。例外の3シーンに付随する既存 `.meta` ファイルも変更しない。
 - 以下の Prefab、Scene、新規追加の制約を併せて守る。
 
 ## Prefab
@@ -27,6 +29,10 @@
   - `Assets/Member/Sawada/Scenes/CordexScene.unity`
   - `Assets/Member/Sawada/Scenes/testMapPlayerMove.unity`
   - `Assets/Member/Sawada/Scenes/SawadaGame.unity`
+  - `Assets/Main_KAri/Scene/Title_Kari.unity`
+  - `Assets/Main_KAri/Scene/PlayerLobby.unity`
+  - `Assets/Main_KAri/Scene/Game_11_26_02.unity`
+- 上記 Scene の許可は編集のみとし、削除・移動・名前変更は許可しない。
 - 指定 Scene が見つからない場合は、別の Scene を代わりに変更せず、ユーザーに確認する。
 - 他の Scene は編集・削除・移動・名前変更しない。
 
@@ -46,6 +52,52 @@
 - `ProjectSettings/`、`Packages/`、Unity のバージョン、外部依存関係は、明示的な依頼がない限り変更しない。
 - `Library/`、`Temp/`、`Logs/`、`Obj/` などの生成物を成果物に含めない。
 - 依頼に必要な最小限の変更を行い、無関係なリファクタリングや一括整形をしない。
+
+## 命名規則
+
+### ローカル変数
+
+- ロワーキャメルケースで書く（例: `snakeCase`、`ansValue`）。
+- できるだけ名詞で宣言する。
+
+### グローバル変数
+
+- ロワーキャメルケースに接頭辞 `g_` を付ける（例: `g_snakeCase`、`g_ansValue`）。
+- できるだけ名詞で宣言する。
+
+### メンバー変数
+
+- ロワーキャメルケースに接頭辞 `m_` を付ける（例: `m_snakeCase`、`m_ansValue`）。
+- できるだけ名詞で宣言する。
+
+### マクロ定義
+
+- 全大文字のスネークケースで書く（例: `PLAYER_HEIGHT`、`SCREEN_SIZE`）。
+- できるだけ名詞で宣言する。
+
+### 列挙体定義
+
+- 全大文字のスネークケースで書く（例: `PLAYER_HEIGHT`、`SCREEN_SIZE`）。
+- できるだけ名詞で宣言する。
+
+### ブール型の定義
+
+- 動詞の後に `Flag` を付ける（例: `m_stopFlag`、`stopFlag`）。
+
+### 関数名
+
+- パスカルケースで書く（例: `CalculateDistance`、`UpdatePlayer`）。
+- できるだけ動詞で書く。
+
+### ヘッダーファイル・CPP ファイル
+
+- パスカルケースで書く（例: `BoxCollider.cpp`、`BoxCollider.h`）。
+- できるだけ動詞で書く。
+
+### 構造体・クラス名
+
+- 全大文字のスネークケースで書く（例: `PLAYER`、`SCREEN_SIZE`）。
+- できるだけ名詞で宣言する。
 
 ## 確認と完了報告
 

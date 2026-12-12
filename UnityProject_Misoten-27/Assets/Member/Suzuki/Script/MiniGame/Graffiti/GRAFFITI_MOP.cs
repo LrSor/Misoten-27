@@ -74,8 +74,28 @@ public class GRAFFITI_MOP : MonoBehaviour
 
     void OnSwung(float point)
     {
+        Swing();
+    }
+
+    // 1 回振った（通信中の Client からも呼ぶ）
+    public void Swing()
+    {
         m_lastSwingTime = Time.time;
         m_side = -m_side;
+    }
+
+    // 通信中の Client 用：ミニゲーム中か
+    // （Client では SHAKE_INPUT が動かないので、IsActive の代わりにこれを使う）
+    private bool m_viewActive;
+
+    public void SetViewActive(bool isActive)
+    {
+        m_viewActive = isActive;
+
+        if (!isActive)
+        {
+            ResetMop();
+        }
     }
 
     // 引っ込めた状態に戻す
@@ -94,8 +114,7 @@ public class GRAFFITI_MOP : MonoBehaviour
         float deltaTime = Time.deltaTime;
 
         bool isShown =
-            m_input != null &&
-            m_input.IsActive &&
+            ((m_input != null && m_input.IsActive) || m_viewActive) &&
             Time.time - m_lastSwingTime <= m_showTime;
 
         // 出し入れ

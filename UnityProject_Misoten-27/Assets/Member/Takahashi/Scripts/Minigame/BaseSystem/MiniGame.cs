@@ -22,6 +22,9 @@ public class MiniGame : MonoBehaviour
     private int m_score = 0;
     private bool m_isGameClearFlag = true;
 
+    [Header("星の基準(0～X-1で★1 | X～Y-1で★2 | Y以上で★3) 今後使います")]
+    [SerializeField] Vector2 m_starStandard = new Vector2(1000, 2000);
+    private bool m_isArmoredFlag = false;
 
     // ============================================================ 追加 Sawada
     // 星評価（未設定なら星3固定）
@@ -37,6 +40,7 @@ public class MiniGame : MonoBehaviour
     public virtual float NetworkRemainingSeconds => m_remainingSeconds;
 
     [SerializeField] MiniGameObject[] m_objects;
+
 
     public bool IsNetworkControlled { get; private set; } // 変更 Sawada
     public bool IsNetworkAuthority { get; private set; }
@@ -78,10 +82,12 @@ public class MiniGame : MonoBehaviour
     }
     public virtual void Activate()
     {
+
+        Debug.Log("ミニゲームActivate");
         //変数初期化
         if (IsNetworkControlled && !IsNetworkAuthority) return; // 変更 Sawada
         m_isActiveFlag = true;
-        m_isGameClearFlag = true; // 変更 Sawada
+        m_isGameClearFlag = false; // 変更 Takahashi
         m_isFinishFlag = false;
         m_score = 0;
 
@@ -112,6 +118,17 @@ public class MiniGame : MonoBehaviour
 
         //ゲームクリアフラグ
         m_isGameClearFlag = isClear;
+
+        //クリアしてないなら★0
+        if (!isClear)
+        {
+            m_stars = 0;
+        }
+        //クリアしているならクリア演出の起動
+        else
+        {
+            ActivateGameClear();
+        }
     }
 
     public bool GetIsFinish()
@@ -127,7 +144,29 @@ public class MiniGame : MonoBehaviour
     public void SetScore(int score)
     {
         if (IsNetworkControlled && (!IsNetworkAuthority || !m_isActiveFlag)) return; // 変更 Sawada
+
+        //ゲームクリアフラグが建っていない場合、スコアは0とする
+        if (!m_isGameClearFlag)
+        {
+            m_score = 0;
+            return;
+        }
+
         m_score = score;
+
+        //★を設定
+        if (score < m_starStandard.x)
+        {
+            m_stars = 1;
+        }
+        else if (score < m_starStandard.y)
+        {
+            m_stars = 2;
+        }
+        else
+        {
+            m_stars = 3;
+        }
     }
 
     public bool GetIsGameClear()
@@ -140,6 +179,12 @@ public class MiniGame : MonoBehaviour
         //ミニゲーム実行中フラグがたっている場合、ミニゲーム更新関数を実行
         if (!m_isActiveFlag || m_isFinishFlag || (IsNetworkControlled && !IsNetworkAuthority)) // 変更 Sawada
         {
+            //ゲーム終了とクリアのフラグが建っている場合演出を入れる
+            if(m_isFinishFlag && m_isGameClearFlag)
+            {
+                UpdateGameClear();
+            }
+
             return;
         }
 
@@ -156,6 +201,33 @@ public class MiniGame : MonoBehaviour
         foreach (var obj in NetworkObjects) // 変更 Sawada
         {
             if (obj != null) obj.UpdateObject(); // 変更 Sawada
+        }
+    }
+
+    public void SetIsArmored(bool isArmored)
+    {
+        m_isArmoredFlag = isArmored;
+    }
+    public bool GetIsArmored()
+    {
+        return m_isArmoredFlag;
+    }
+
+    protected virtual void ActivateGameClear()
+    {
+        //ミニゲーム用オブジェクトの起動
+        foreach (var obj in NetworkObjects)
+        {
+            if (obj != null) obj.ActivateGameClear();
+        }
+    }
+
+    protected virtual void UpdateGameClear()
+    {
+        //ミニゲーム用オブジェクトの更新
+        foreach (var obj in NetworkObjects)
+        {
+            if (obj != null) obj.UpdateGameClear();
         }
     }
 }

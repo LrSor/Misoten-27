@@ -108,7 +108,7 @@ public class BALLOON_GAME : MiniGame
     [Header("スコア")]
     [Tooltip("何回目のチャンスでキャッチしたかの点数（1 回目、2 回目、3 回目…）")]
     [SerializeField]
-    private int[] m_chanceScores = { 1000, 700, 450 };
+    private int[] m_chanceScores = { 3000, 2100, 1350 };
 
     [Header("表示（空欄でもよい）")]
     [Tooltip("残り時間と何回目か")]
@@ -135,6 +135,27 @@ public class BALLOON_GAME : MiniGame
     private float m_speedLinesTimer;
     private float m_throwWindowTimer;     // ZL を離したあと、振り下ろしを受け付ける残り時間
     private float m_releasedSpeed;        // ZL を離したときの回す速さ（縄の見た目用）
+
+    // 通信用：Host で数える（増えたら Client で演出する）
+    private int m_throwCount;
+    private int m_notEnoughCount;
+    private float m_spinSpeed;
+    private bool m_spinEnough;
+
+    [Header("通信（澤田さんの通信）")]
+    [Tooltip("状態を Client へ送るための見えない物（ROTATE_INPUT の子）")]
+    [SerializeField]
+    private Transform m_networkState;
+
+    private readonly float[] m_net = new float[18];
+    private bool m_viewActive;
+    private int m_viewState = -1;
+    private int m_viewThrowCount;
+    private int m_viewNotEnoughCount;
+    private bool m_viewCaught;
+    private bool m_viewHeld;
+    private bool m_viewEnough;
+    private readonly MINIGAME_RUMBLE m_viewRumble = new MINIGAME_RUMBLE();
 
     public override float NetworkRemainingSeconds { get { return Mathf.Max(0f, m_timeLeft); } }
 
@@ -182,6 +203,17 @@ public class BALLOON_GAME : MiniGame
 
         PlaceZoneMarkers();
         SetUiActive(true);
+
+        m_throwCount = 0;
+        m_notEnoughCount = 0;
+        m_spinSpeed = 0f;
+        m_spinEnough = false;
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     public override void Deactivate()
@@ -206,6 +238,193 @@ public class BALLOON_GAME : MiniGame
         {
             m_speedLines.Intensity = 0f;
         }
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(false);
+        }
+    }
+
+    //==================================================
+    // 通信：Host が状態を書く → Client が読んで見た目を動かす
+    // （Client ではミニゲームの中身は動かず、届いた数字で見た目だけ動かす）
+    //   0 風船 X  1 風船 Y  2 風船の傾き
+    //   3 状態  4 のこり時間  5 何回目の風船
+    //   6 縄の回る速さ  7 投げた回数  8 「回転が足りない」回数
+    //   9 風船が飛んでいる  10 つかまえた  11 ボタンを押している
+    //   12 回転が足りている（文字用）  13 振り下ろし待ち  14 縄の回転が足りている（縄用）
+    //==================================================
+
+    void WriteNetworkState(bool isActive)
+    {
+        Transform balloon = m_flight != null ? m_flight.Balloon : null;
+        bool isHeld = m_input != null && m_input.IsButtonHeld;
+
+        m_net[0] = m_flight != null ? m_flight.X : 0f;
+        m_net[1] = balloon != null ? balloon.localPosition.y : 0f;
+        m_net[2] = balloon != null ? balloon.localEulerAngles.z : 0f;
+        m_net[3] = (int)m_state;
+        m_net[4] = Mathf.Max(0f, m_timeLeft);
+        m_net[5] = m_flight != null ? m_flight.PassIndex : 0;
+        m_net[6] = m_spinSpeed;
+        m_net[7] = m_throwCount % 1000;
+        m_net[8] = m_notEnoughCount % 1000;
+        m_net[9] = MINIGAME_NET_STATE.Bool(m_flight != null && m_flight.IsFlying);
+        m_net[10] = MINIGAME_NET_STATE.Bool(m_state == STATE.CATCH || m_state == STATE.DONE);
+        m_net[11] = MINIGAME_NET_STATE.Bool(isHeld);
+        m_net[12] = MINIGAME_NET_STATE.Bool((isHeld && m_input.TurnRate >= m_needRate) || m_throwWindowTimer > 0f);
+        m_net[13] = MINIGAME_NET_STATE.Bool(m_throwWindowTimer > 0f);
+        m_net[14] = MINIGAME_NET_STATE.Bool(m_spinEnough);
+
+        // 振動の合図（回数・強さ・長さ）
+        if (m_input != null)
+        {
+            if (!isActive) m_input.NetworkRumble.Reset();
+
+            m_net[15] = m_input.NetworkRumble.Count;
+            m_net[16] = m_input.NetworkRumble.Strength;
+            m_net[17] = m_input.NetworkRumble.Seconds;
+        }
+
+        MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
+
+        // Host 自身のプレイヤーが遊んでいるなら、ここで震わせる
+        if (m_input != null) m_input.NetworkRumble.UpdateHost(this);
+    }
+
+    void LateUpdate()
+    {
+        if (!IsNetworkControlled || IsNetworkAuthority || m_networkState == null)
+        {
+            return;
+        }
+
+        bool isActive = MINIGAME_NET_STATE.Read(m_networkState, m_net);
+
+        if (isActive != m_viewActive)
+        {
+            m_viewActive = isActive;
+            m_viewState = -1;
+            m_viewThrowCount = 0;
+            m_viewNotEnoughCount = 0;
+            m_viewCaught = false;
+            m_speedLinesTimer = 0f;
+            m_viewRumble.Reset();
+
+            if (isActive)
+            {
+                if (m_flight != null) m_flight.StartFlights();
+                if (m_lasso != null) m_lasso.ResetLasso();
+
+                if (m_camera != null)
+                {
+                    m_camera.ResetView();
+                    m_camera.ZoomFov = m_normalFov;
+                }
+
+                PlaceZoneMarkers();
+                SetUiActive(true);
+            }
+            else
+            {
+                SetUiActive(false);
+
+                if (m_flight != null) m_flight.Stop();
+
+                if (m_camera != null)
+                {
+                    m_camera.ZoomFov = 0f;
+                    m_camera.Shake = 0f;
+                }
+            }
+
+            if (m_speedLines != null) m_speedLines.Intensity = 0f;
+        }
+
+        if (!isActive)
+        {
+            return;
+        }
+
+        STATE state = (STATE)Mathf.Clamp(Mathf.RoundToInt(m_net[3]), 0, (int)STATE.DONE);
+        m_state = state;
+        m_timeLeft = m_net[4];
+
+        bool isFlying = MINIGAME_NET_STATE.ToBool(m_net[9]);
+        bool isCaught = MINIGAME_NET_STATE.ToBool(m_net[10]);
+        m_viewHeld = MINIGAME_NET_STATE.ToBool(m_net[11]);
+        m_viewEnough = MINIGAME_NET_STATE.ToBool(m_net[12]);
+        m_throwWindowTimer = MINIGAME_NET_STATE.ToBool(m_net[13]) ? 1f : 0f;
+
+        // 振動の合図が届いたら、この PC の Joy-Con を震わせる
+        m_viewRumble.UpdateClient(this, m_net[15], m_net[16], m_net[17]);
+
+        // 風船
+        if (m_flight != null)
+        {
+            m_flight.ApplyNetworkView(true, Mathf.RoundToInt(m_net[5]), isFlying, isCaught, m_net[0], m_net[1], m_net[2]);
+        }
+
+        // 縄を回す
+        if (m_lasso != null)
+        {
+            m_lasso.SetSpin(m_net[6], MINIGAME_NET_STATE.ToBool(m_net[14]));
+        }
+
+        // 投げた
+        int throwCount = Mathf.RoundToInt(m_net[7]);
+
+        if (throwCount != m_viewThrowCount)
+        {
+            m_viewThrowCount = throwCount;
+            ThrowLasso();
+        }
+
+        // 回転が足りない
+        int notEnoughCount = Mathf.RoundToInt(m_net[8]);
+
+        if (notEnoughCount != m_viewNotEnoughCount)
+        {
+            m_viewNotEnoughCount = notEnoughCount;
+            ShowCenterText("回転が足りない！", 0.8f);
+        }
+
+        // つかまえた瞬間
+        if (isCaught && !m_viewCaught)
+        {
+            m_viewCaught = true;
+
+            if (m_lasso != null && m_flight != null)
+            {
+                m_lasso.Attach(m_flight.Balloon);
+            }
+
+            if (m_camera != null)
+            {
+                m_camera.ZoomFov = m_catchFov;
+                m_camera.Impulse(0.06f);
+            }
+
+            m_speedLinesTimer = m_catchWaitTime;
+            ShowCenterText("キャッチ！", m_catchWaitTime);
+        }
+
+        // カメラ（遊んでいる間：風船が見えたら寄る）
+        if (m_camera != null)
+        {
+            if (state == STATE.PLAY)
+            {
+                bool isVisible = isFlying && Mathf.Abs(m_net[0]) < m_visibleX;
+                m_camera.ZoomFov = isVisible ? m_balloonFov : m_normalFov;
+            }
+            else if (state == STATE.FAILED)
+            {
+                m_camera.ZoomFov = m_normalFov;
+            }
+        }
+
+        UpdateEffects(Time.deltaTime);
+        UpdateUi(Time.deltaTime);
     }
 
     protected override void UpdateMiniGame()
@@ -236,6 +455,12 @@ public class BALLOON_GAME : MiniGame
 
         UpdateEffects(deltaTime);
         UpdateUi(deltaTime);
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     void UpdatePlay(float deltaTime)
@@ -270,14 +495,11 @@ public class BALLOON_GAME : MiniGame
 
         if (m_lasso != null)
         {
-            if (isHeld)
-            {
-                m_lasso.SetSpin(m_input.Speed01, isEnough);
-            }
-            else
-            {
-                m_lasso.SetSpin(isWaitingThrow ? m_releasedSpeed : 0f, isWaitingThrow);
-            }
+            // 通信用に覚えておく（Client の縄も同じように回す）
+            m_spinSpeed = isHeld ? m_input.Speed01 : (isWaitingThrow ? m_releasedSpeed : 0f);
+            m_spinEnough = isHeld ? isEnough : isWaitingThrow;
+
+            m_lasso.SetSpin(m_spinSpeed, m_spinEnough);
         }
 
         // 風船を動かす
@@ -333,6 +555,7 @@ public class BALLOON_GAME : MiniGame
             else
             {
                 ShowCenterText("回転が足りない！", 0.8f);
+                m_notEnoughCount++;
             }
         }
 
@@ -351,6 +574,24 @@ public class BALLOON_GAME : MiniGame
             return;
         }
 
+        ThrowLasso();
+        m_throwCount++;
+
+        // 投げた瞬間の振動
+        if (m_input != null && m_throwRumble > 0f)
+        {
+            m_input.Rumble(m_throwRumble, m_throwRumbleTime);
+        }
+    }
+
+    // 縄を真ん中へ投げる（通信中の Client からも呼ぶ）
+    void ThrowLasso()
+    {
+        if (m_lasso == null)
+        {
+            return;
+        }
+
         // 縄はいつも真ん中へまっすぐ飛ぶ（高さは今の風船の高さ）
         float height = m_flight != null ? m_flight.Height : 4.5f;
 
@@ -364,12 +605,6 @@ public class BALLOON_GAME : MiniGame
             : transform.position + Vector3.forward * 8f;
 
         m_lasso.Throw(zoneCenter, null);
-
-        // 投げた瞬間の振動
-        if (m_input != null && m_throwRumble > 0f)
-        {
-            m_input.Rumble(m_throwRumble, m_throwRumbleTime);
-        }
     }
 
     // 縄が真ん中に届いた瞬間に、風船がいればキャッチ
@@ -401,11 +636,9 @@ public class BALLOON_GAME : MiniGame
         //ゲームクリア：スコアを渡す
         int score = (m_chanceScores != null && m_chanceScores.Length > 0)
             ? m_chanceScores[Mathf.Clamp(chance, 0, m_chanceScores.Length - 1)]
-            : 1000;
+            : 3000;
         SetScore(score);
 
-        // 星（通信のときの評価）：1 回目のチャンスで星 3、2 回目で 2、3 回目以降は 1
-        m_stars = Mathf.Clamp(3 - chance, 1, 3);
 
         // ズーム＆集中線
         if (m_camera != null)
@@ -489,8 +722,10 @@ public class BALLOON_GAME : MiniGame
             return;
         }
 
-        bool isHeld = m_input != null && m_input.IsButtonHeld;
-        bool isEnough = (isHeld && m_input.TurnRate >= m_needRate) || m_throwWindowTimer > 0f;
+        bool isClientView = IsNetworkControlled && !IsNetworkAuthority;
+        bool isHeld = isClientView ? m_viewHeld : (m_input != null && m_input.IsButtonHeld);
+        bool isEnough = isClientView ? m_viewEnough : ((isHeld && m_input.TurnRate >= m_needRate) || m_throwWindowTimer > 0f);
+        string button = IsNetworkControlled ? "L" : "ZL";
         bool isChance = m_flight != null && m_flight.IsInZone(m_zoneHalfWidth);
 
         if (m_throwWindowTimer > 0f)
@@ -499,15 +734,15 @@ public class BALLOON_GAME : MiniGame
         }
         else if (!isHeld)
         {
-            m_promptText.text = "ZLを押しながら、縄をグルグル回せ！";
+            m_promptText.text = button + "を押しながら、縄をグルグル回せ！";
         }
         else if (isEnough && isChance)
         {
-            m_promptText.text = "今だ！ZLを離して振り下ろせ！";
+            m_promptText.text = "今だ！" + button + "を離して振り下ろせ！";
         }
         else
         {
-            m_promptText.text = "回したまま、風船が真ん中に来たらZLを離して振り下ろせ！";
+            m_promptText.text = "回したまま、風船が真ん中に来たら" + button + "を離して振り下ろせ！";
         }
 
         // 回していない・遅いときは点滅

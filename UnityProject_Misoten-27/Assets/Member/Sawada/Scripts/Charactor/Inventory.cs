@@ -21,7 +21,21 @@ public class Inventory : MonoBehaviour
 
     public int CurrentArmorIndex => m_currentArmorIndex;
     public int ArmorSlotCount => m_armorSlots.Count;
-    public BaseArmorSO GetArmorAt(int index) => m_armorSlots[index];
+    /// <summary>0始まりの装備枠番号からアーマーを返す。空枠・範囲外・未設定ならnull。</summary>
+    public BaseArmorSO GetArmorAt(int index)
+    {
+        if (m_armorSlots == null || index < 0 || index >= m_armorSlots.Count)
+            return null;
+
+        return m_armorSlots[index];
+    }
+
+    /// <summary>指定枠のアーマーをout引数で返す。取得できなければfalseとnull。</summary>
+    public bool TryGetArmorAt(int index, out BaseArmorSO armor)
+    {
+        armor = GetArmorAt(index);
+        return armor != null;
+    }
 
     // Network instances keep this component's keyboard Update disabled. The Host calls
     // the same slot-selection and fitting methods used by offline Play.

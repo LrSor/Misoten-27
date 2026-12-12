@@ -18,22 +18,64 @@ public class WaterSpline : MiniGameObject
     [SerializeField] private int m_segmentCount = 30;
     [SerializeField] private LayerMask m_hitLayer;
 
+    [Header("通常時の太さ(根本)")]
+    [SerializeField] float m_defaultWidthStart = 1.0f;
+    [Header("通常時の太さ(先端)")]
+    [SerializeField] float m_defaultWidthEnd = 1.0f;
+    [Header("強化時の太さ(根本)")]
+    [SerializeField] float m_armoredWidthStart = 1.5f;
+    [Header("強化時の太さ(先端)")]
+    [SerializeField] float m_armoredWidthEnd = 2.0f;
+
     private LineRenderer m_lineRenderer;
 
     [SerializeField]
     private Transform m_endPoint;
 
-    //オブジェクト初期化関数
-    public override void Activate()
+    private AudioSource m_audioSource;
+
+
+    private void Start()
     {
         m_lineRenderer = GetComponent<LineRenderer>();
         m_lineRenderer.positionCount = m_segmentCount;
+
+        m_audioSource = GetComponent<AudioSource>();
+
+        m_lineRenderer.enabled = false;
+    }
+
+    //オブジェクト初期化関数
+    public override void Activate()
+    {
+        //gameObject.GetComponent<Renderer>().enabled = true;
+
+        //m_lineRenderer = GetComponent<LineRenderer>();
+        //m_lineRenderer.positionCount = m_segmentCount;
+
+        m_lineRenderer.enabled = true;
+
+        if (m_miniGame.GetIsArmored())
+        {
+            m_lineRenderer.startWidth = m_armoredWidthStart;
+            m_lineRenderer.endWidth = m_armoredWidthEnd;
+        }
+        else
+        {
+            m_lineRenderer.startWidth = m_defaultWidthStart;
+            m_lineRenderer.endWidth = m_defaultWidthEnd;
+        }
+
+        m_audioSource.Play();
     }
 
     //オブジェクト終了関数
     public override void Deactivate()
     {
+        m_audioSource.Stop();
 
+        //gameObject.GetComponent<Renderer>().enabled = false;
+        m_lineRenderer.enabled = false;
     }
 
     //オブジェクト更新関数
@@ -99,4 +141,12 @@ public class WaterSpline : MiniGameObject
         }
     }
 
+
+    public override void ActivateGameClear()
+    {
+        base.ActivateGameClear();
+
+        m_lineRenderer.enabled= false;
+        m_audioSource.Stop();
+    }
 }

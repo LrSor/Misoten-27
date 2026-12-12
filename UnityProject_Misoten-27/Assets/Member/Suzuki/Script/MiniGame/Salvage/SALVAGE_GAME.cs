@@ -119,7 +119,7 @@ public class SALVAGE_GAME : MiniGame
     [Header("スコア")]
     [Tooltip("何回目のチャンスで釣れたかの点数（1 回目、2 回目、3 回目…）")]
     [SerializeField]
-    private int[] m_chanceScores = { 1000, 700, 450 };
+    private int[] m_chanceScores = { 3000, 2100, 1350 };
 
     [Tooltip("この秒数以内に巻き終わったら減点なし")]
     [SerializeField]
@@ -127,11 +127,11 @@ public class SALVAGE_GAME : MiniGame
 
     [Tooltip("それより 1 秒遅れるごとに減る点数")]
     [SerializeField]
-    private int m_penaltyPerSecond = 40;
+    private int m_penaltyPerSecond = 120;
 
     [Tooltip("最低点（釣り上げれば、もらえる）")]
     [SerializeField]
-    private int m_minScore = 100;
+    private int m_minScore = 300;
 
     [Header("表示（空欄でもよい）")]
     [Tooltip("残り時間とチャンスの数")]
@@ -173,6 +173,17 @@ public class SALVAGE_GAME : MiniGame
     private float m_hookTurnsNow;
     private float m_centerTextTimer;
 
+    [Header("通信（澤田さんの通信）")]
+    [Tooltip("状態を Client へ送るための見えない物（ROTATE_INPUT の子）")]
+    [SerializeField]
+    private Transform m_networkState;
+
+    private readonly float[] m_net = new float[18];
+    private bool m_viewActive;
+    private int m_viewState = -1;
+    private bool m_viewSlow;
+    private readonly MINIGAME_RUMBLE m_viewRumble = new MINIGAME_RUMBLE();
+
     public override float NetworkRemainingSeconds { get { return Mathf.Max(0f, m_timeLeft); } }
 
     protected override void Start()
@@ -201,6 +212,12 @@ public class SALVAGE_GAME : MiniGame
 
         SetUiActive(true);
         StartCast();
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     public override void Deactivate()
@@ -214,6 +231,178 @@ public class SALVAGE_GAME : MiniGame
         {
             m_camera.Shake = 0f;
             m_camera.ZoomFov = 0f;
+        }
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(false);
+        }
+    }
+
+    //==================================================
+    // 通信：Host が状態を書く → Client が読んで見た目を動かす
+    // （Client ではミニゲームの中身は動かず、届いた数字で見た目だけ動かす）
+    //   0 状態  1 のこり時間  2 のこりチャンス  3 巻いた割合  4 糸の張り  5 回すのが遅い  6 回す速さ
+    //==================================================
+
+    void WriteNetworkState(bool isActive)
+    {
+        m_net[0] = (int)m_state;
+        m_net[1] = m_timeLeft;
+        m_net[2] = m_chancesLeft;
+        m_net[3] = Mathf.Clamp01(m_reelProgress);
+        m_net[4] = Mathf.Clamp01(m_weakTime / Mathf.Max(0.1f, m_breakTime));
+        m_net[5] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.TurnRate < m_weakRate);
+        m_net[6] = m_input != null ? m_input.Speed01 : 0f;
+
+        // 振動の合図（回数・強さ・長さ）
+        if (m_input != null)
+        {
+            if (!isActive) m_input.NetworkRumble.Reset();
+
+            m_net[7] = m_input.NetworkRumble.Count;
+            m_net[8] = m_input.NetworkRumble.Strength;
+            m_net[9] = m_input.NetworkRumble.Seconds;
+        }
+
+        MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
+
+        // Host 自身のプレイヤーが遊んでいるなら、ここで震わせる
+        if (m_input != null) m_input.NetworkRumble.UpdateHost(this);
+    }
+
+    void LateUpdate()
+    {
+        if (!IsNetworkControlled || IsNetworkAuthority || m_networkState == null)
+        {
+            return;
+        }
+
+        bool isActive = MINIGAME_NET_STATE.Read(m_networkState, m_net);
+
+        if (isActive != m_viewActive)
+        {
+            m_viewActive = isActive;
+            m_viewState = -1;
+            m_viewRumble.Reset();
+
+            if (isActive)
+            {
+                if (m_camera != null)
+                {
+                    m_camera.ResetView();
+                    m_camera.ZoomFov = m_normalFov;
+                }
+
+                SetUiActive(true);
+            }
+            else
+            {
+                SetUiActive(false);
+
+                if (m_camera != null)
+                {
+                    m_camera.Shake = 0f;
+                    m_camera.ZoomFov = 0f;
+                }
+            }
+        }
+
+        if (!isActive)
+        {
+            return;
+        }
+
+        STATE state = (STATE)Mathf.Clamp(Mathf.RoundToInt(m_net[0]), 0, (int)STATE.DONE);
+        m_timeLeft = m_net[1];
+        m_chancesLeft = Mathf.RoundToInt(m_net[2]);
+        m_reelProgress = m_net[3];
+        float tension = m_net[4];
+        m_weakTime = tension * Mathf.Max(0.1f, m_breakTime);
+        m_viewSlow = MINIGAME_NET_STATE.ToBool(m_net[5]);
+        float speed = m_net[6];
+
+        // 振動の合図が届いたら、この PC の Joy-Con を震わせる
+        m_viewRumble.UpdateClient(this, m_net[7], m_net[8], m_net[9]);
+
+        if ((int)state != m_viewState)
+        {
+            STATE previous = m_viewState < 0 ? STATE.DONE : (STATE)m_viewState;
+            m_viewState = (int)state;
+            m_state = state;
+            OnViewStateChanged(previous, state);
+        }
+
+        if (state == STATE.REEL)
+        {
+            if (m_tackle != null)
+            {
+                m_tackle.SetReel(m_reelProgress, tension);
+            }
+
+            if (m_camera != null)
+            {
+                m_camera.Shake = Mathf.Lerp(m_reelShake.x, m_reelShake.y, speed);
+            }
+        }
+
+        UpdateUi(Time.deltaTime);
+    }
+
+    // Client：状態が変わった瞬間の見た目（Host の StartCast などと同じ演出）
+    void OnViewStateChanged(STATE previous, STATE state)
+    {
+        switch (state)
+        {
+            case STATE.CAST:
+                if (m_tackle != null) m_tackle.Cast(m_castTime);
+                SetZoom(m_normalFov, 0f);
+                SetPrompt(false);
+                break;
+
+            case STATE.WAIT:
+                if (previous == STATE.CHANCE) ShowCenterText("逃げられた…", 1f);
+                if (m_tackle != null) m_tackle.Float();
+                SetZoom(m_normalFov, 0f);
+                break;
+
+            case STATE.CHANCE:
+                if (m_tackle != null) m_tackle.Bite();
+                SetZoom(m_chanceFov, 0f);
+                ShowCenterText("！", m_chanceTime);
+                break;
+
+            case STATE.REEL:
+                if (m_tackle != null) m_tackle.Hook();
+                if (m_camera != null) m_camera.Impulse(0.08f);
+                SetZoom(m_reelFov, m_reelShake.x);
+                ShowCenterText("ヒット！", 1f);
+                SetPrompt(true);
+                break;
+
+            case STATE.CATCH:
+                if (m_tackle != null) m_tackle.Catch();
+                SetZoom(m_normalFov, 0f);
+                if (m_camera != null) m_camera.Impulse(0.05f);
+                SetPrompt(false);
+                ShowCenterText("釣り上げた！", m_catchWaitTime);
+                break;
+
+            case STATE.LOST:
+                if (m_tackle != null) m_tackle.Snap();
+                if (m_camera != null) m_camera.Impulse(0.1f);
+                SetZoom(m_normalFov, 0f);
+                SetPrompt(false);
+                ShowCenterText("糸が切れた…", m_lostWaitTime);
+                break;
+
+            default:
+                if (state == STATE.FAILED)
+                {
+                    SetZoom(m_normalFov, 0f);
+                    SetPrompt(false);
+                }
+                break;
         }
     }
 
@@ -288,6 +477,12 @@ public class SALVAGE_GAME : MiniGame
         }
 
         UpdateUi(deltaTime);
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     //==================================================
@@ -466,8 +661,6 @@ public class SALVAGE_GAME : MiniGame
         //ゲームクリア：スコアを渡す
         SetScore(CalculateScore());
 
-        // 星（通信のときの評価）：1 回目のチャンスで星 3、2 回目で 2、3 回目以降は 1
-        m_stars = Mathf.Clamp(3 - m_chanceIndex, 1, 3);
 
         SetZoom(m_normalFov, 0f);
 
@@ -541,7 +734,7 @@ public class SALVAGE_GAME : MiniGame
     {
         int baseScore = (m_chanceScores != null && m_chanceScores.Length > 0)
             ? m_chanceScores[Mathf.Clamp(m_chanceIndex, 0, m_chanceScores.Length - 1)]
-            : 1000;
+            : 3000;
 
         float late = Mathf.Max(0f, m_reelTime - m_bestReelTime);
         int score = baseScore - Mathf.RoundToInt(late * m_penaltyPerSecond);
@@ -634,7 +827,9 @@ public class SALVAGE_GAME : MiniGame
         // 回していない・遅いときは点滅
         if (m_promptText != null)
         {
-            bool isSlow = m_input == null || m_input.TurnRate < m_weakRate;
+            bool isSlow = (IsNetworkControlled && !IsNetworkAuthority)
+                ? m_viewSlow
+                : (m_input == null || m_input.TurnRate < m_weakRate);
             bool show = !isSlow || Mathf.Repeat(Time.time * m_blinkSpeed, 1f) < 0.6f;
 
             Color color = m_promptText.color;

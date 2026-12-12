@@ -45,20 +45,35 @@ public class COOKING_GAME : MiniGame
 
     [Tooltip("最高点")]
     [SerializeField]
-    private int m_maxScore = 1000;
+    private int m_maxScore = 3000;
 
     [Tooltip("最低点（どれだけ遅くても切り終われば、もらえる）")]
     [SerializeField]
-    private int m_minScore = 100;
+    private int m_minScore = 300;
 
     [Tooltip("最高点の時間より 1 秒遅れるごとに減る点数")]
     [SerializeField]
-    private int m_penaltyPerSecond = 40;
+    private int m_penaltyPerSecond = 120;
 
     [Header("表示")]
     [Tooltip("あと何回で終わるかを出す文字（空欄でもよい）")]
     [SerializeField]
     private Text m_restText;
+
+    [Header("通信（澤田さんの通信）")]
+    [Tooltip("速さの演出（Client で動かす）")]
+    [SerializeField]
+    private SHAKE_EFFECTS m_effects;
+
+    [Tooltip("状態を Client へ送るための見えない物（SHAKE_INPUT の子）")]
+    [SerializeField]
+    private Transform m_networkState;
+
+    // 送る数字：点数, 速さの段階, まっすぐさ, 振っていない, 振った回数, 切り終わった ／ 最後の振りがまっすぐ
+    private readonly float[] m_net = new float[12];
+    private bool m_viewActive;
+    private int m_viewSwings;
+    private bool m_viewCleared;
 
     private float m_points;
     private float m_time;
@@ -93,6 +108,17 @@ public class COOKING_GAME : MiniGame
         //基底クラス内処理(ミニゲーム用オブジェクトの実行)
         base.UpdateMiniGame();
 
+        UpdateGame();
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
+    }
+
+    void UpdateGame()
+    {
         if (m_isFinished)
         {
             return;
@@ -164,6 +190,11 @@ public class COOKING_GAME : MiniGame
 
         SetUiActive(true);
         UpdateRestText();
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     public override void Deactivate()
@@ -173,6 +204,102 @@ public class COOKING_GAME : MiniGame
 
         // 食材は結果画面のあいだ切り終わったまま見せておき、次に遊ぶときに戻す
         SetUiActive(false);
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(false);
+        }
+    }
+
+    //==================================================
+    // 通信：Host が状態を書く → Client が読んで見た目を動かす
+    // （Client ではミニゲームの中身は動かず、届いた数字で見た目だけ動かす）
+    //==================================================
+
+    void WriteNetworkState(bool isActive)
+    {
+        m_net[0] = m_points;
+        m_net[1] = m_input != null ? (int)m_input.Level : 0;
+        m_net[2] = m_input != null ? m_input.Straightness : 1f;
+        m_net[3] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.IsIdle);
+        m_net[4] = m_input != null ? m_input.SwingCount % 1000 : 0;
+        m_net[5] = MINIGAME_NET_STATE.Bool(m_isCleared);
+        m_net[6] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.IsStraight);
+
+        MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
+    }
+
+    void LateUpdate()
+    {
+        if (!IsNetworkControlled || IsNetworkAuthority || m_networkState == null)
+        {
+            return;
+        }
+
+        bool isActive = MINIGAME_NET_STATE.Read(m_networkState, m_net);
+
+        if (isActive != m_viewActive)
+        {
+            m_viewActive = isActive;
+
+            if (isActive)
+            {
+                ResetGame();
+                m_viewSwings = 0;
+                m_viewCleared = false;
+            }
+
+            SetUiActive(isActive);
+
+            if (m_effects != null) m_effects.SetViewActive(isActive);
+        }
+
+        if (!isActive)
+        {
+            return;
+        }
+
+        m_points = m_net[0];
+        int level = Mathf.Clamp(Mathf.RoundToInt(m_net[1]), 0, 3);
+        bool idle = MINIGAME_NET_STATE.ToBool(m_net[3]);
+        int swings = Mathf.RoundToInt(m_net[4]);
+        bool cleared = MINIGAME_NET_STATE.ToBool(m_net[5]);
+        bool straight = MINIGAME_NET_STATE.ToBool(m_net[6]);
+
+        if (m_board != null)
+        {
+            m_board.SetRest(1f - m_points / m_goalPoints);
+        }
+
+        // 振った回数が増えた → 包丁を下ろす
+        if (swings != m_viewSwings)
+        {
+            m_viewSwings = swings;
+
+            if (m_board != null && !m_viewCleared)
+            {
+                m_board.Chop(1f, straight);
+            }
+        }
+
+        if (m_effects != null)
+        {
+            m_effects.ApplyState(level, m_net[2], idle);
+        }
+
+        if (cleared)
+        {
+            if (!m_viewCleared && m_restText != null)
+            {
+                m_restText.text = "完成！";
+            }
+
+            m_viewCleared = true;
+        }
+        else
+        {
+            UpdateRestText();
+        }
     }
 
     // 1 回振った（包丁を下ろして、切れ端を出す）
