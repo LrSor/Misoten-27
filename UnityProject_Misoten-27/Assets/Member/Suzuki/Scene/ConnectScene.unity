@@ -331,7 +331,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0.0, y: 0.0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1000011
@@ -451,7 +451,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u901a\u4fe1\u306e\u6e96\u5099"
+  m_Text: "\u901A\u4FE1\u306E\u6E96\u5099"
 --- !u!114 &1000017
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -545,7 +545,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: ""
+  m_Text: 
 --- !u!1 &1000022
 GameObject:
   m_ObjectHideFlags: 0
@@ -592,7 +592,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   titleSceneName: ConnectScene
   lobbySceneName: TitleScene
-  gameSceneName: Game_11_26_02
+  gameSceneName: SawadaGame_Presentation
   resultSceneName: ResultScene
   showLobbyMenu: 0
   gatherBeforeLobby: 1
@@ -641,7 +641,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CONNECT_SCREEN
   m_guideText: {fileID: 1000021}
-  m_guide: "\u30af\u30ea\u30c3\u30af / \u30ad\u30fc\u3092\u62bc\u3057\u3066\u63a5\u7d9a\u30e1\u30cb\u30e5\u30fc\u3092\u958b\u304f"
+  m_guide: "\u30AF\u30EA\u30C3\u30AF / \u30AD\u30FC\u3092\u62BC\u3057\u3066\u63A5\u7D9A\u30E1\u30CB\u30E5\u30FC\u3092\u958B\u304F"
 --- !u!1 &1000028
 GameObject:
   m_ObjectHideFlags: 0
