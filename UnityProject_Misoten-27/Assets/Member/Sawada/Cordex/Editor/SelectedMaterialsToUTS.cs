@@ -25,7 +25,6 @@ namespace Sawada.Cordex.EditorTools
         }
 
         const string ShaderName = "Toon/Toon";
-        const string AllowedRoot = "Assets/Member/Sawada/";
         const string UndoLabel = "選択マテリアルをUTS化";
         [SerializeField] Settings settings = new Settings();
         Vector2 scroll;
@@ -42,24 +41,28 @@ namespace Sawada.Cordex.EditorTools
 
         public static Material[] GetSelectedMaterials()
         {
-            // Selection.objects deliberately does not traverse folders, renderers or prefabs.
-            return Selection.objects.OfType<Material>().Distinct()
-                .OrderBy(AssetDatabase.GetAssetPath).ToArray();
+            var materials = new HashSet<Material>(Selection.objects.OfType<Material>());
+            foreach (var gameObject in Selection.gameObjects)
+            {
+                if (EditorUtility.IsPersistent(gameObject)) continue;
+                foreach (var renderer in gameObject.GetComponentsInChildren<Renderer>(true))
+                    foreach (var material in renderer.sharedMaterials)
+                        if (material != null) materials.Add(material);
+            }
+            return materials.OrderBy(AssetDatabase.GetAssetPath).ToArray();
         }
 
         public static string GetSkipReason(Material material)
         {
             if (material == null) return "マテリアルではありません";
             string path = AssetDatabase.GetAssetPath(material);
-            if (!path.StartsWith(AllowedRoot, StringComparison.Ordinal))
-                return "編集範囲外（Assets/Member/Sawada/ 配下のみ）";
             if (!path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase) || !AssetDatabase.IsMainAsset(material))
                 return "モデルに埋め込まれたマテリアルです。先に .mat として複製してください";
             if (material.isVariant) return "Material Variantは対象外です。通常のマテリアルを使用してください";
             if (!AssetDatabase.IsOpenForEdit(material)) return "書き込みできません";
             if (material.shader == null) return "シェーダーが見つかりません";
             string shader = material.shader.name;
-            if (shader.StartsWith("Toon/", StringComparison.Ordinal)) return "既にUTSです（設定を維持）";
+            if (shader == ShaderName) return null;
             bool urp = shader == "Universal Render Pipeline/Lit" ||
                        shader == "Universal Render Pipeline/Simple Lit" ||
                        shader == "Universal Render Pipeline/Unlit";
@@ -73,9 +76,11 @@ namespace Sawada.Cordex.EditorTools
 
         void OnGUI()
         {
-            EditorGUILayout.HelpBox("事前に複製した .mat をProjectビューで1つ以上選択してください。" +
-                "選択中のマテリアル自体を変更・保存します。Ctrl+Zで戻せます。\n" +
+            EditorGUILayout.HelpBox("Projectビューの .mat、またはHierarchyのオブジェクトを選択してください。" +
+                "子オブジェクト（非表示を含む）の共有マテリアルも対象です。\n" +
+                "元のマテリアルを変更・保存するため、同じマテリアルを使う他のオブジェクトにも反映されます。Ctrl+Zで戻せます。\n" +
                 "対応: URP Lit / Simple Lit / Unlit、Standard。不透明・アルファクリップのみ。\n" +
+                "UTS（Toon/Toon）は既存のテクスチャ・透過設定などを保ち、下の設定を再適用します。\n" +
                 "テクスチャ・色・UV・有効な法線マップと発光を引き継ぎます。金属・滑らかさ・AOは引き継ぎません。", MessageType.Info);
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("セルシェーディング", EditorStyles.boldLabel);
@@ -103,9 +108,10 @@ namespace Sawada.Cordex.EditorTools
             {
                 EditorGUILayout.ObjectField(material, typeof(Material), false);
                 EditorGUILayout.LabelField(AssetDatabase.GetAssetPath(material), EditorStyles.miniLabel);
-                EditorGUILayout.LabelField(GetSkipReason(material) ?? "変換対象", EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(GetSkipReason(material) ??
+                    (material.shader.name == ShaderName ? "UTS設定の再適用対象" : "変換対象"), EditorStyles.wordWrappedMiniLabel);
             }
-            if (materials.Length == 0) EditorGUILayout.LabelField("Projectビューで .mat を選択してください。");
+            if (materials.Length == 0) EditorGUILayout.LabelField("Projectビューの .mat、またはHierarchyのオブジェクトを選択してください。");
             EditorGUILayout.EndScrollView();
             bool hasShader = Shader.Find(ShaderName) != null;
             if (!hasShader) EditorGUILayout.HelpBox("UTS（Toon/Toon）が見つかりません。パッケージの導入状態を確認してください。", MessageType.Error);
@@ -161,6 +167,13 @@ namespace Sawada.Cordex.EditorTools
 
         static Material BuildConvertedMaterial(Material source, Shader shader, Settings options)
         {
+            if (source.shader == shader)
+            {
+                var reapplied = new Material(source);
+                reapplied.name = source.name;
+                ApplySettings(reapplied, source.GetColor("_BaseColor"), options);
+                return reapplied;
+            }
             bool urp = source.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal);
             string map = urp ? "_BaseMap" : "_MainTex";
             Color color = source.GetColor(urp ? "_BaseColor" : "_Color");
@@ -183,22 +196,10 @@ namespace Sawada.Cordex.EditorTools
             }
             target.SetColor("_BaseColor", color);
             target.SetColor("_Color", color);
-            target.SetColor("_1st_ShadeColor", Shade(color, options.firstShade));
-            target.SetColor("_2nd_ShadeColor", Shade(color, options.secondShade));
             target.SetFloat("_Use_BaseAs1st", 1);
             target.SetFloat("_Use_1stAs2nd", 1);
-            target.SetFloat("_BaseColor_Step", options.shadeStep);
-            target.SetFloat("_ShadeColor_Step", Mathf.Max(0, options.shadeStep - 0.25f));
-            target.SetFloat("_BaseShade_Feather", options.feather);
-            target.SetFloat("_1st2nd_Shades_Feather", options.feather);
-            target.SetFloat("_Outline_Width", options.outline ? options.outlineWidth : 0);
-            target.SetColor("_Outline_Color", options.outlineColor);
-            target.SetFloat("_Is_LightColor_Outline", 0);
-            target.SetShaderPassEnabled("SRPDefaultUnlit", options.outline);
+            ApplySettings(target, color, options);
             target.EnableKeyword("_OUTLINE_NML");
-            target.SetFloat("_RimLight", options.rimLight ? 1 : 0);
-            target.SetColor("_RimLightColor", options.rimColor);
-            target.SetFloat("_RimLight_Power", options.rimPower);
             target.SetFloat("_ClippingMode", clipping ? 2 : 0);
             target.SetFloat("_IsBaseMapAlphaAsClippingMask", clipping ? 1 : 0);
             // UTS uses texture alpha alone; URP/Standard multiply it by the base color alpha.
@@ -223,6 +224,23 @@ namespace Sawada.Cordex.EditorTools
                 if (source.GetTexture("_EmissionMap") != null) CopyTexture(source, "_EmissionMap", target, "_Emissive_Tex");
             }
             return target;
+        }
+
+        static void ApplySettings(Material target, Color color, Settings options)
+        {
+            target.SetColor("_1st_ShadeColor", Shade(color, options.firstShade));
+            target.SetColor("_2nd_ShadeColor", Shade(color, options.secondShade));
+            target.SetFloat("_BaseColor_Step", options.shadeStep);
+            target.SetFloat("_ShadeColor_Step", Mathf.Max(0, options.shadeStep - 0.25f));
+            target.SetFloat("_BaseShade_Feather", options.feather);
+            target.SetFloat("_1st2nd_Shades_Feather", options.feather);
+            target.SetFloat("_Outline_Width", options.outline ? options.outlineWidth : 0);
+            target.SetColor("_Outline_Color", options.outlineColor);
+            target.SetFloat("_Is_LightColor_Outline", 0);
+            target.SetShaderPassEnabled("SRPDefaultUnlit", options.outline);
+            target.SetFloat("_RimLight", options.rimLight ? 1 : 0);
+            target.SetColor("_RimLightColor", options.rimColor);
+            target.SetFloat("_RimLight_Power", options.rimPower);
         }
 
         static Color Shade(Color color, float multiplier) =>

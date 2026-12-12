@@ -99,7 +99,7 @@ Material:
     - g_skyColorStrength: 0.75
     - g_skyDaylight: 1
     - g_skySaturation: 1.3
-    - g_skyTwilight: 0
+    - g_skyTwilight: 0.3180378
     - g_starBrightness: 3
     - g_starVisibility: 0
     m_Colors:
@@ -107,8 +107,8 @@ Material:
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GroundColor: {r: 0.369, g: 0.349, b: 0.341, a: 1}
     - _SkyTint: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-    - g_cloudColor: {r: 0.9, g: 0.93, b: 0.98, a: 1}
+    - g_cloudColor: {r: 0.9032936, g: 0.91583747, b: 0.95694476, a: 1}
     - g_cloudWind: {r: 0.0027189234, g: 0.0012678548, b: 0, a: 0}
-    - g_skySunDirection: {r: 0.0010909289, g: 0.9999977, b: -0.001889497, a: 0}
+    - g_skySunDirection: {r: -0.47505417, g: 0.3119203, b: 0.82281786, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
