@@ -59,6 +59,13 @@ public class LiuMatchaGame : MiniGame
 
     private void Awake()
     {
+#if UNITY_EDITOR
+        // URP 17.3 では初回描画より先に Mesh Renderer の Inspector が既定のレンダラーを参照することがある。
+        var pipeline = UnityEngine.Rendering.Universal.UniversalRenderPipeline.asset;
+        if (pipeline != null && pipeline.renderers.Length < pipeline.rendererDataList.Length)
+            pipeline.GetRenderer(-1);
+#endif
+
         m_whisk = m_bowlDamage.GetComponent<LiuMatchaWhiskController>();
         m_speedJudge = m_bowlDamage.GetComponent<LiuMatchaSpeedJudge>();
         m_matchaCamera = GetComponentInChildren<Camera>(true);
