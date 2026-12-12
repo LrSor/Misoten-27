@@ -27,6 +27,12 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
     [SerializeField] private string m_stateInResult = "結果確認中";
 
     private readonly bool[] m_lastReady = new bool[MAX_PLAYERS];
+
+    // 準備OK の切り替えを送ってから、Host の返事が来るまで次を送らない（二重送信を防ぐ）
+    const float PENDING_TIMEOUT = 1.5f;
+    private bool m_hasPending;
+    private bool m_pendingReady;
+    private float m_pendingTime;
     private bool m_entrySaved;
 
     // 通信の部屋に入っているか（入っていなければ、このクラスは使わない）
@@ -171,13 +177,25 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
         }
 #endif
 
-        if (submit && !isReady)
+        // 送った切り替えが Host に届いて反映されたか（または時間切れ）を確認
+        if (m_hasPending &&
+            (isReady == m_pendingReady || Time.unscaledTime - m_pendingTime > PENDING_TIMEOUT))
         {
-            Flow.TogglePrepared();
+            m_hasPending = false;
         }
-        else if (cancel && isReady)
+
+        if (m_hasPending)
+        {
+            return;
+        }
+
+        if ((submit && !isReady) || (cancel && isReady))
         {
             Flow.TogglePrepared();
+
+            m_hasPending = true;
+            m_pendingReady = !isReady;
+            m_pendingTime = Time.unscaledTime;
         }
     }
 

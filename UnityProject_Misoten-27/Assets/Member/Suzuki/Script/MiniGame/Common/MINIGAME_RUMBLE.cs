@@ -47,7 +47,8 @@ public class MINIGAME_RUMBLE
     }
 
     // Client：届いた数字を見て、回数が増えていたら震わせる
-    public void UpdateClient(float count, float strength, float seconds)
+    //   ミニゲームの状態は全員の PC に届くので、自分のプレイヤーが遊んでいるときだけ震わせる
+    public void UpdateClient(MiniGame game, float count, float strength, float seconds)
     {
         int now = Mathf.RoundToInt(count);
 
@@ -55,8 +56,8 @@ public class MINIGAME_RUMBLE
 
         m_seenCount = now;
 
-        // 始まりの 0 は合図ではない
-        if (now != 0)
+        // 始まりの 0 は合図ではない／ほかの人が遊んでいるミニゲームでは震わせない
+        if (now != 0 && IsLocalPlayer(game))
         {
             RumbleLocal(strength, seconds);
         }
