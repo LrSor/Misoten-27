@@ -5,37 +5,37 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Main_KAri/Scene/Title_Kari.unity
     guid: 172b8f8ba12ce18418e320d944c695f0
-  - enabled: 1
+  - enabled: 0
     path: Assets/Main_KAri/Scene/PlayerLobby.unity
     guid: 9bd38b3f34cd23040841a7cde9fdfc5c
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Sawada/Scenes/testTitle.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  - enabled: 1
+  - enabled: 0
     path: Assets/Main/Scene/LiuTitleScene_10_20.unity
     guid: aee8b5b361da41f4a81105eb992545ef
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Sawada/Scenes/testGame.unity
     guid: d63ac35bc45e19b468c97025cd1b3739
-  - enabled: 1
+  - enabled: 0
     path: Assets/Main_KAri/Scene/Game_11_26_02.unity
     guid: c61023f52fd1af24bb9778ed2fac3500
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Sawada/Scenes/testResult.unity
     guid: d9a3a469d4c742f4680b95d05dec021f
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Suzuki/Scene/SuzukiTitle.unity
     guid: 23f26f60fc1962441b493ba42f5fdfda
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Suzuki/Scene/SuzukiGame.unity
     guid: 9692485b5a395a346ad9c49698dfe3eb
-  - enabled: 1
+  - enabled: 0
     path: Assets/Member/Suzuki/Scene/SuzukiResult.unity
     guid: 2500ed2136cb74b4593090b9e25167db
-  - enabled: 1
+  - enabled: 0
     path: Assets/Main_KAri/Scene/Result_Kari.unity
     guid: 65d21e7df5fc4bf41a57911033510caa
   - enabled: 1
@@ -44,6 +44,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Member/Suzuki/Scene/TitleScene.unity
     guid: 4c8e1a5f2b6d4f9a0c3d4e5f6a7b8c9d
+  - enabled: 1
+    path: Assets/Member/Takahashi/Scenes/SawadaGame_Presentation.unity
+    guid: 39cdf60e501a49a4584ba8b943f69bd4
   - enabled: 1
     path: Assets/Member/Suzuki/Scene/ResultScene.unity
     guid: b35f8c2d9e3a4b6d4e7f8091a2b3c4d5
