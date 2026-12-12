@@ -118,6 +118,31 @@ public class BALLOON_FLIGHT : MonoBehaviour
         m_isFlying = false;
     }
 
+    // 通信中の Client：Host から届いた状態をそのまま当てはめる（Tick の代わり）
+    public void ApplyNetworkView(bool isRunning, int passIndex, bool isFlying, bool isCaught, float x, float y, float angleZ)
+    {
+        m_isRunning = isRunning;
+        m_passIndex = passIndex;
+        m_isFlying = isFlying;
+        m_isCaught = isCaught;
+        m_x = x;
+
+        // つかまえたあとは BALLOON_LASSO が風船を動かす
+        if (isCaught)
+        {
+            SetBalloonVisible(true);
+            return;
+        }
+
+        SetBalloonVisible(isFlying);
+
+        if (isFlying && m_balloon != null)
+        {
+            m_balloon.localPosition = new Vector3(x, y, m_depth);
+            m_balloon.localRotation = Quaternion.Euler(0f, 0f, angleZ);
+        }
+    }
+
     // 真ん中の判定エリア（X が ±halfWidth 以内）にいるか
     public bool IsInZone(float halfWidth)
     {
