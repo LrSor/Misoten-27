@@ -30,6 +30,7 @@ namespace Sawada.Cordex
             host = asHost; internet = online; localId = playerId;
             relay = transport; server = hostPeer;
             busy = inRoom = returningFromGame = true;
+            proceeded = true; // 鈴木追加：ゲームから戻ったら、もう全員待ちには戻らない
             loading = handedOff = menu = localReady = leaving = hostPrepared = atLobby = false;
             game = null;
             if (!string.IsNullOrEmpty(room)) code = room;
@@ -46,7 +47,7 @@ namespace Sawada.Cordex
             for (int i = 0; i < peers.Length; i++)
                 guests.Add(new Guest { peer = peers[i], id = ids[i], admissionOrder = ++nextAdmission, received = now });
             Debug.Log("[MatchResult] RESULT P" + localId + " entries=" + ResultEntries.Count);
-            LoadScene(ResultScene);
+            LoadScene(resultSceneName);
         }
 
         void ArrivedInLobby()
@@ -71,10 +72,10 @@ namespace Sawada.Cordex
 
         public void ReturnFromResult()
         {
-            if (SceneManager.GetActiveScene().name != ResultScene || (sceneLoad != null && !sceneLoad.isDone)) return;
-            if (!busy) { LoadScene(LobbyScene); return; }
+            if (SceneManager.GetActiveScene().name != resultSceneName || (sceneLoad != null && !sceneLoad.isDone)) return;
+            if (!busy) { LoadScene(lobbySceneName); return; }
             SetStatus("Returning to the room lobby.");
-            LoadScene(LobbyScene);
+            LoadScene(lobbySceneName);
         }
     }
 }

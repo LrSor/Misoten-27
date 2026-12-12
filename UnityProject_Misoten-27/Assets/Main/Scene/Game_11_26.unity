@@ -65470,6 +65470,22 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -7.03177
       objectReference: {fileID: 0}
+    - target: {fileID: 8720190173811287601, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.973563
+      objectReference: {fileID: 0}
+    - target: {fileID: 8720190173811287601, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.22841878
+      objectReference: {fileID: 0}
+    - target: {fileID: 8720190173811287601, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8720190173811287601, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8924513416879409986, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -140321,7 +140337,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::JoyconManager
   EnableIMU: 1
   EnableLocalize: 1
-  m_isKeyboardPlay: 1
+  m_isKeyboardPlay: 0
 --- !u!114 &2110000003
 MonoBehaviour:
   m_ObjectHideFlags: 0

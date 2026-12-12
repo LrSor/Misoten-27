@@ -1009,6 +1009,7 @@ GameObject:
   - component: {fileID: 7500912976679278100}
   - component: {fileID: 3852833746537905316}
   - component: {fileID: 3888818012374683004}
+  - component: {fileID: -8886543752605723677}
   m_Layer: 0
   m_Name: CM_Player
   m_TagString: Untagged
@@ -1169,6 +1170,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b9c527cb1ba2b046b691a4ffd670f99, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player_FreeCamera
+--- !u!114 &-8886543752605723677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7548941956500292117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9b452772f394e5d9ea745236db2a876, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Sawada.Cordex.TackleCameraEffects
 --- !u!1 &7941768632781059605
 GameObject:
   m_ObjectHideFlags: 0

@@ -1212,13 +1212,15 @@ MonoBehaviour:
   m_goalWaitTime: 1.2
   m_moveSmoothness: 5
   m_bestTime: 10
-  m_maxScore: 1000
-  m_minScore: 100
-  m_penaltyPerSecond: 40
+  m_maxScore: 3000
+  m_minScore: 300
+  m_penaltyPerSecond: 120
   m_camera: {fileID: 4853643630726320170}
   m_goalSparkle: {fileID: 5638021404799912704}
   m_goalSparkleCount: 40
   m_distanceText: {fileID: 1247018089065332773}
+  m_effects: {fileID: 5965379870278009877}
+  m_networkState: {fileID: 7300000000000000002}
 --- !u!1 &4003890417351439936
 GameObject:
   m_ObjectHideFlags: 0
@@ -1577,7 +1579,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7300000000000000002}
   m_Father: {fileID: 4158466756397663255}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6464756951219964404
@@ -2955,3 +2958,34 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2239405236123354264, guid: 0e21205c20f024f47bab39bb9c33a5a0, type: 3}
   m_PrefabInstance: {fileID: 5713602195425086302}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &7300000000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7300000000000000002}
+  m_Layer: 0
+  m_Name: NetworkState
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &7300000000000000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3958069774521544247}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
