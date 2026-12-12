@@ -19,6 +19,48 @@ namespace Sawada.Cordex
         public const string LobbyScene = "PlayerLobby";
         public const string GameScene = "Game_11_26_02";
         const string Protocol = "SawadaTitleLobby/3";
+
+        // ===== 鈴木追加：シーン名を Inspector で差し替えられるようにする =====
+        // 初期値は上の定数（澤田さんの Title_Kari → PlayerLobby → Game → Result_Kari）なので、
+        // 何も設定しなければ今までと同じ動き
+        // 最初に読み込まれたシーンにある TitleLobbyFlow の設定が使われる（以降のシーンのものは消える）
+        [Header("シーン名（空欄なら初期値）")]
+        [Tooltip("部屋を作る・入るシーン。接続に失敗・退出したときもここに戻る")]
+        [SerializeField] string titleSceneName = TitleScene;
+        [Tooltip("部屋に入ったあと待機するシーン。リザルトのあともここに戻る")]
+        [SerializeField] string lobbySceneName = LobbyScene;
+        [SerializeField] string gameSceneName = GameScene;
+        [SerializeField] string resultSceneName = ResultScene;
+        [Tooltip("待機シーンで、仮メニュー（OnGUI）を出す。自前の待機画面があるときは外す")]
+        [SerializeField] bool showLobbyMenu = true;
+        [Tooltip("ON：部屋に入っても待機シーンへすぐ移らず、部屋を作る・入るシーンで全員の接続を待つ。" +
+                 "Host が ProceedToLobby()（メニューの「Go to Title」）を押すと全員が待機シーンへ移る")]
+        [SerializeField] bool gatherBeforeLobby = false;
+        bool proceeded;      // Host が待機シーンへ進めたか（Client は Host から受け取る）
+        public bool IsGathering => gatherBeforeLobby && inRoom && !proceeded;
+        // Host だけ：全員を待機シーンへ進める
+        public void ProceedToLobby()
+        {
+            if (!host || !inRoom || loading || leaving || proceeded) return;
+            proceeded = true;
+            SetStatus("Moving everyone to the lobby.");
+            BroadcastRoom();
+            if (SceneManager.GetActiveScene().name != lobbySceneName) LoadScene(lobbySceneName);
+        }
+        public string TitleSceneName => titleSceneName;
+        public string LobbySceneName => lobbySceneName;
+        public string GameSceneName => gameSceneName;
+        public string ResultSceneName => resultSceneName;
+        public bool IsBusy => busy;          // 部屋を作っている・つないでいる・部屋にいる
+        public bool IsMenuOpen => menu;      // 仮メニュー（OnGUI）を開いている
+        void OnValidate()
+        {
+            if (string.IsNullOrWhiteSpace(titleSceneName)) titleSceneName = TitleScene;
+            if (string.IsNullOrWhiteSpace(lobbySceneName)) lobbySceneName = LobbyScene;
+            if (string.IsNullOrWhiteSpace(gameSceneName)) gameSceneName = GameScene;
+            if (string.IsNullOrWhiteSpace(resultSceneName)) resultSceneName = ResultScene;
+        }
+        // ===== ここまで鈴木追加 =====
         const float Timeout = 10f, LoadTimeout = 90f;
         static TitleLobbyFlow instance;
         internal static bool WaitingForGame => instance != null && instance.loading;
@@ -37,6 +79,7 @@ namespace Sawada.Cordex
             public string kind, protocol, reason, catalog;
             public int id, revision;
             public bool prepared;
+            public bool proceed; // 鈴木追加：Host が待機シーンへ進めたか
             public int[] players, preparedPlayers, lobbyPlayers;
         }
         sealed class Guest
@@ -89,7 +132,7 @@ namespace Sawada.Cordex
 
         void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name == TitleScene)
+            if (scene.name == titleSceneName)
             {
                 titleCanvases.Clear();
                 foreach (var root in scene.GetRootGameObjects())
@@ -112,20 +155,20 @@ namespace Sawada.Cordex
                     ShowTitle(!menu);
                 }
             }
-            else if (scene.name == LobbyScene && busy)
+            else if (scene.name == lobbySceneName && busy)
             {
                 ArrivedInLobby();
             }
-            else if (scene.name == ResultScene && busy)
+            else if (scene.name == resultSceneName && busy)
             {
                 if (!host) Send(server, new Packet { kind = "result-ready" });
             }
-            else if (scene.name == LobbyScene && !busy)
+            else if (scene.name == lobbySceneName && !busy)
             {
                 menu = true;
                 status = "No active room. Return to Title to create or join a room.";
             }
-            else if (scene.name == GameScene && loading)
+            else if (scene.name == gameSceneName && loading)
             {
                 game = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<NetworkTestSession>())
                     .SingleOrDefault();
@@ -245,7 +288,14 @@ namespace Sawada.Cordex
             if (host) members = new[] { 1 };
             SetStatus(host ? "Room ready. Waiting for Clients." : "Joined. Waiting for the Host to start.");
             Debug.Log("[TitleLobby] ROOM " + code + " P" + id);
-            if (SceneManager.GetActiveScene().name != LobbyScene) LoadScene(LobbyScene);
+            // 鈴木追加：部屋を作る・入るシーンで全員を待つ（Host は参加を受け付けられるようにする）
+            if (gatherBeforeLobby && !proceeded)
+            {
+                if (host) atLobby = true;
+                SetStatus(host ? "Room ready. Press Go to Title when everyone has joined." : "Joined. Waiting for the Host.");
+                return;
+            }
+            if (SceneManager.GetActiveScene().name != lobbySceneName) LoadScene(lobbySceneName);
         }
 
         void LoadScene(string scene)
@@ -263,7 +313,7 @@ namespace Sawada.Cordex
                 afterLoadError = null;
                 titleMessage = reason;
                 menu = false;
-                LoadScene(TitleScene);
+                LoadScene(titleSceneName);
                 SetStatus(reason);
                 return;
             }
@@ -297,7 +347,7 @@ namespace Sawada.Cordex
                 if (!busy) return;
                 if (host && inRoom && !loading && hostPrepared &&
                     guests.Where(g => g.id > 0 && g.closeAt == 0).All(g => g.prepared && g.inLobby) &&
-                    SceneManager.GetActiveScene().name == LobbyScene && (sceneLoad == null || sceneLoad.isDone)) StartGame();
+                    SceneManager.GetActiveScene().name == lobbySceneName && (sceneLoad == null || sceneLoad.isDone)) StartGame();
                 if (loading)
                 {
                     if (now - began > LoadTimeout) { Fail("Game loading timed out. Please create the room again."); return; }
@@ -421,6 +471,12 @@ namespace Sawada.Cordex
                     members = packet.players;
                     preparedMembers = packet.preparedPlayers ?? Array.Empty<int>();
                     lobbyMembers = packet.lobbyPlayers ?? Array.Empty<int>();
+                    // 鈴木追加：Host が待機シーンへ進めたら、自分も移る
+                    if (gatherBeforeLobby && packet.proceed && !proceeded && !loading)
+                    {
+                        proceeded = true;
+                        if (SceneManager.GetActiveScene().name != lobbySceneName) LoadScene(lobbySceneName);
+                    }
                 }
                 else if (packet.kind == "load" && inRoom && !loading) BeginGameLoad();
                 else if (packet.kind == "play" && loading && localReady) { Handoff(); return; }
@@ -447,7 +503,7 @@ namespace Sawada.Cordex
             ResultEntries = Array.Empty<ScoreRankingCoordinator.Entry>();
             loading = true; localReady = false; began = Time.realtimeSinceStartup;
             SetStatus("Loading game... Waiting for all players.");
-            LoadScene(GameScene);
+            LoadScene(gameSceneName);
         }
 
         void Handoff()
@@ -465,7 +521,7 @@ namespace Sawada.Cordex
 
         void Fail(string reason)
         {
-            bool returning = loading || (sceneLoad != null && !sceneLoad.isDone) || SceneManager.GetActiveScene().name != TitleScene;
+            bool returning = loading || (sceneLoad != null && !sceneLoad.isDone) || SceneManager.GetActiveScene().name != titleSceneName;
             CloseRoom();
             SetStatus(reason);
             menu = true;
@@ -484,6 +540,7 @@ namespace Sawada.Cordex
             foreach (var guest in guests) guest.peer.Dispose();
             guests.Clear(); relay?.Dispose(); relay = null;
             busy = host = inRoom = loading = localReady = hostPrepared = leaving = false;
+            proceeded = false; // 鈴木追加
             localId = 0; members = Array.Empty<int>(); code = "";
             preparedMembers = Array.Empty<int>(); rosterRevision = 0;
             lobbyMembers = Array.Empty<int>(); atLobby = returningFromGame = false;
@@ -493,8 +550,8 @@ namespace Sawada.Cordex
         void OnGUI()
         {
             if ((!menu && !busy) || handedOff) return;
-            if (SceneManager.GetActiveScene().name == ResultScene) return;
-            if (SceneManager.GetActiveScene().name == LobbyScene && PlayerLobbyView.Active != null) return;
+            if (SceneManager.GetActiveScene().name == resultSceneName) return;
+            if (SceneManager.GetActiveScene().name == lobbySceneName && (PlayerLobbyView.Active != null || !showLobbyMenu)) return; // 鈴木追加：showLobbyMenu
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             float scale = Mathf.Min(Screen.width / 900f, Screen.height / 650f);
             var oldMatrix = GUI.matrix;
@@ -538,7 +595,12 @@ namespace Sawada.Cordex
                 GUILayout.Label("Players: " + members.Length + " / 4   " + string.Join("  ", members.Select(id => "P" + id)), label);
                 GUILayout.Space(10);
                 GUI.enabled = !loading && !leaving;
-                if (GUILayout.Button(IsPlayerPrepared(localId) ? "Cancel Ready" : "Ready", button)) TogglePrepared();
+                if (IsGathering) // 鈴木追加：全員の接続を待っている間は、Host だけタイトルへ進めるボタン
+                {
+                    if (host) { if (GUILayout.Button("Go to Title (everyone)", button)) ProceedToLobby(); }
+                    else GUILayout.Label("Waiting for the Host to go to the title...", label);
+                }
+                else if (GUILayout.Button(IsPlayerPrepared(localId) ? "Cancel Ready" : "Ready", button)) TogglePrepared();
                 GUI.enabled = true;
             }
             GUILayout.Space(12);
@@ -548,7 +610,7 @@ namespace Sawada.Cordex
             if (GUILayout.Button(busy ? "Leave Room / Cancel" : "Back to Title", button))
             {
                 if (busy) LeaveRoom();
-                else if (SceneManager.GetActiveScene().name != TitleScene) Fail("Returned to Title.");
+                else if (SceneManager.GetActiveScene().name != titleSceneName) Fail("Returned to Title.");
                 else { menu = false; ShowTitle(true); }
             }
             GUI.enabled = true;
@@ -582,7 +644,8 @@ namespace Sawada.Cordex
             lobbyMembers = (atLobby ? new[] { 1 } : Array.Empty<int>()).Concat(active.Where(g => g.inLobby).Select(g => g.id)).ToArray();
             foreach (var guest in active)
                 Send(guest.peer, new Packet { kind = "room", id = guest.id, revision = rosterRevision,
-                    players = members, preparedPlayers = preparedMembers, lobbyPlayers = lobbyMembers });
+                    players = members, preparedPlayers = preparedMembers, lobbyPlayers = lobbyMembers,
+                    proceed = !gatherBeforeLobby || proceeded }); // 鈴木追加：proceed
         }
 
         public void CopyRoomCode()
@@ -594,7 +657,7 @@ namespace Sawada.Cordex
 
         public void TogglePrepared()
         {
-            if (!inRoom || loading || leaving || SceneManager.GetActiveScene().name != LobbyScene ||
+            if (!inRoom || loading || leaving || SceneManager.GetActiveScene().name != lobbySceneName ||
                 (sceneLoad != null && !sceneLoad.isDone)) return;
             bool prepared = !IsPlayerPrepared(localId);
             if (host) { hostPrepared = prepared; BroadcastRoom(); }
@@ -618,7 +681,7 @@ namespace Sawada.Cordex
             menu = false; titleMessage = null;
             SetStatus(reason);
             if (sceneLoad != null && !sceneLoad.isDone) afterLoadError = reason;
-            else if (SceneManager.GetActiveScene().name != TitleScene) LoadScene(TitleScene);
+            else if (SceneManager.GetActiveScene().name != titleSceneName) LoadScene(titleSceneName);
             else ShowTitle(true);
         }
     }
