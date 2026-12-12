@@ -192,6 +192,8 @@ public class MiniGameSystem : MonoBehaviour
                     break;
 
                 case STATE_MINIGAME.STATE_RESULT:
+                    
+
                     if (Keyboard.current.zKey.wasPressedThisFrame)
                     {
                         //ミニゲーム終了処理

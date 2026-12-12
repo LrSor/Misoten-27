@@ -32,10 +32,15 @@ public class WaterSpline : MiniGameObject
     [SerializeField]
     private Transform m_endPoint;
 
+    private AudioSource m_audioSource;
+
+
     private void Start()
     {
         m_lineRenderer = GetComponent<LineRenderer>();
         m_lineRenderer.positionCount = m_segmentCount;
+
+        m_audioSource = GetComponent<AudioSource>();
 
         m_lineRenderer.enabled = false;
     }
@@ -60,11 +65,15 @@ public class WaterSpline : MiniGameObject
             m_lineRenderer.startWidth = m_defaultWidthStart;
             m_lineRenderer.endWidth = m_defaultWidthEnd;
         }
+
+        m_audioSource.Play();
     }
 
     //オブジェクト終了関数
     public override void Deactivate()
     {
+        m_audioSource.Stop();
+
         //gameObject.GetComponent<Renderer>().enabled = false;
         m_lineRenderer.enabled = false;
     }
@@ -132,4 +141,12 @@ public class WaterSpline : MiniGameObject
         }
     }
 
+
+    public override void ActivateGameClear()
+    {
+        base.ActivateGameClear();
+
+        m_lineRenderer.enabled= false;
+        m_audioSource.Stop();
+    }
 }

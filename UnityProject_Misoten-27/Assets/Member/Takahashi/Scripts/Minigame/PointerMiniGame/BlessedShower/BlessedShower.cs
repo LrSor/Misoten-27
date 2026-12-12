@@ -18,6 +18,10 @@ public class BlessedShower : MiniGame
     [Header("花壇オブジェクト")]
     [SerializeField] FlowerBed[] m_flowerBeds;
 
+    private AudioSource m_audioSource;
+    [Header("ゲームクリア時の効果音")]
+    [SerializeField] AudioClip m_clearSE;
+
 
     protected override void Start()
     {
@@ -27,6 +31,8 @@ public class BlessedShower : MiniGame
         //以下に必要な処理を追加
         m_limitText.gameObject.SetActive(false);
         m_sun.SetActive(true);
+
+        m_audioSource = GetComponent<AudioSource>();
     }
 
     protected override void UpdateMiniGame()
@@ -37,7 +43,7 @@ public class BlessedShower : MiniGame
         //以下に必要な処理を追加
         m_limitCount -= Time.deltaTime;
 
-        m_limitText.text = m_limitCount.ToString("Time Limit: 00");
+        m_limitText.text = m_limitCount.ToString("Time Limit\n00");
 
         if (m_limitCount <= 0)
         {
@@ -57,13 +63,13 @@ public class BlessedShower : MiniGame
 
         //以下に必要な処理を追加
         m_limitCount = m_limit;
-        m_limitText.text = m_limitCount.ToString("Time Limit: 00");
+        m_limitText.text = m_limitCount.ToString("Time Limit\n00");
 
         m_limitText.gameObject.SetActive(true);
 
         m_sun.SetActive(true);
 
-        Debug.Log("BlessedShowerActivate");
+        m_audioSource.Play();
     }
 
     public override void Deactivate()
@@ -113,5 +119,15 @@ public class BlessedShower : MiniGame
 
             flowerBed.SetIsWatering(false);
         }
+    }
+
+    protected override void ActivateGameClear()
+    {
+        base.ActivateGameClear();
+
+
+        m_audioSource.Stop();
+        //ゲームクリアのジングル
+        m_audioSource.PlayOneShot(m_clearSE);
     }
 }

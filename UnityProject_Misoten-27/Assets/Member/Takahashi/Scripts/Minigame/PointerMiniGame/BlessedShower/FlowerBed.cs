@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class FlowerBed : MiniGameObject
 {
@@ -24,14 +25,27 @@ public class FlowerBed : MiniGameObject
     private bool m_isWateringFlag = false;
     private bool m_isBlessedFlag = false;
 
-    [Header("枯れるまでの時間")]
-    [SerializeField] float m_witherTime = 10.0f;
+    [Header("非装備時に枯れるまでの時間")]
+    [SerializeField] float m_notArmoredWitherTime = 10.0f;
+    private float m_witherTime;
     private float m_witherCount = 0.0f;
+    [Header("装備時に枯れるまでの時間")]
+    [SerializeField] float m_armoredWitherTime = 20.0f;
     [Header("警告を出す残り時間")]
     [SerializeField] float m_setCautionTime = 5.0f;
 
+    private AudioSource m_audioSource;
+    [Header("華が咲く際のSE")]
+    [SerializeField] AudioClip m_bloomSE;
+    [Header("華が枯れる際のSE")]
+    [SerializeField] AudioClip m_witherSE;
+    [Header("警告SE")]
+    [SerializeField] AudioClip m_warningSE;
+
+
     private void Start()
     {
+        m_audioSource = GetComponent<AudioSource>();
         m_flowerBlessed.SetActive(false);
     }
 
@@ -48,14 +62,27 @@ public class FlowerBed : MiniGameObject
         m_isBlessedFlag = false;
 
         m_wateringCount = 0.0f;
+
+        //装備バフ
+        if(m_miniGame.GetIsArmored())
+        {
+            m_witherTime = m_armoredWitherTime;
+        }
+        else
+        {
+            m_witherTime = m_notArmoredWitherTime;
+        }
+
         m_witherCount = m_witherTime;
     }
 
     //オブジェクト終了関数
     public override void Deactivate()
     {
-        //m_flowerBlessed.SetActive(false);
-        //m_flowerWither.SetActive(true);
+        m_flowerBlessed.SetActive(false);
+        m_flowerWither.SetActive(true);
+
+        m_progressBar.DeleteCaution();
     }
 
     //オブジェクト更新関数
@@ -70,6 +97,7 @@ public class FlowerBed : MiniGameObject
             if(m_witherCount <= m_setCautionTime && !m_progressBar.GetCaution())
             {
                 m_progressBar.SetCaution(true);
+                m_audioSource.PlayOneShot(m_warningSE);
             }
 
             //時間になったら枯らす
@@ -85,6 +113,9 @@ public class FlowerBed : MiniGameObject
                 m_witherCount = m_witherTime;
 
                 m_progressBar.SetCaution(false);
+
+                //SE再生
+                m_audioSource.PlayOneShot(m_witherSE);
             }
 
             return;
@@ -135,6 +166,9 @@ public class FlowerBed : MiniGameObject
             m_flowerWither.SetActive(false);
 
             m_miniGame.GetComponent<BlessedShower>().CheckBlessedFlowers();
+
+            //SE再生
+            m_audioSource.PlayOneShot(m_bloomSE);
         }
     }
 
