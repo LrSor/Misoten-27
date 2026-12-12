@@ -639,7 +639,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 2199486430795876016}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 894005466946518038}
   m_flowerWither: {fileID: 6832107908689174631}
   m_notArmoredWitherTime: 10
@@ -1634,7 +1634,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 3313669262512427097}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 5043263694163953333}
   m_flowerWither: {fileID: 3340093265198345902}
   m_notArmoredWitherTime: 15
@@ -2604,7 +2604,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 136dbbb627784654bb7da81e329f4a70, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -2822,7 +2822,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 8884551642981681502}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 8752724698671797454}
   m_flowerWither: {fileID: 8329039541326149769}
   m_notArmoredWitherTime: 15
@@ -3740,7 +3740,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 989984560031788832}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 5099937620298032896}
   m_flowerWither: {fileID: 1108488719307683826}
   m_notArmoredWitherTime: 10
@@ -4132,7 +4132,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 8548440422221801510}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 5694981055040457197}
   m_flowerWither: {fileID: 5846686378166241971}
   m_notArmoredWitherTime: 20
@@ -4483,7 +4483,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlowerBed
   m_miniGame: {fileID: 3132525573648760669}
   m_progressBar: {fileID: 5228995625073184734}
-  m_wateringTime: 3
+  m_wateringTime: 2
   m_flowerBlessed: {fileID: 7124087029971124264}
   m_flowerWither: {fileID: 6014900367910138178}
   m_notArmoredWitherTime: 20

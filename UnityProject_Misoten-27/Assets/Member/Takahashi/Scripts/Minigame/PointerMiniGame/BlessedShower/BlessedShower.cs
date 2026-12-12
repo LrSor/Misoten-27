@@ -69,7 +69,7 @@ public class BlessedShower : MiniGame
 
         m_sun.SetActive(true);
 
-        Debug.Log("BlessedShowerActivate");
+        m_audioSource.Play();
     }
 
     public override void Deactivate()
@@ -125,6 +125,8 @@ public class BlessedShower : MiniGame
     {
         base.ActivateGameClear();
 
+
+        m_audioSource.Stop();
         //ゲームクリアのジングル
         m_audioSource.PlayOneShot(m_clearSE);
     }
