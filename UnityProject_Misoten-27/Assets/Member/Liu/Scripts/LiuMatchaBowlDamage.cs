@@ -20,7 +20,10 @@ public class LiuMatchaBowlDamage : MonoBehaviour
     private bool m_equipArmorFlag;
     private bool m_judgeDisabledByDamage;
 
+    private float BreakDelay => Mathf.Max(0.1f, m_breakAfterSeconds);
+
     public bool IsBroken => m_isBroken;
+    public float CrackProgress => m_isBroken ? 1f : Mathf.Clamp01(m_overSpeedTime / BreakDelay);
     public bool IsOverCrackSpeed => m_speedJudge != null && m_speedJudge.isActiveAndEnabled
         && m_speedJudge.CurrentState == LiuMatchaSpeedJudge.SpeedState.TooFast
         && (!m_equipArmorFlag || m_speedJudge.CurrentSpeed > m_speedJudge.MaxGoodSpeed + m_armorCrackSpeedBonus);
@@ -54,7 +57,7 @@ public class LiuMatchaBowlDamage : MonoBehaviour
             return;
         }
 
-        float limit = Mathf.Max(0.1f, m_breakAfterSeconds);
+        float limit = BreakDelay;
 
         m_overSpeedTime = Mathf.Min(
             m_overSpeedTime + Time.deltaTime,
