@@ -213,7 +213,7 @@ public class MiniGame : MonoBehaviour
         return m_isArmoredFlag;
     }
 
-    private void ActivateGameClear()
+    protected virtual void ActivateGameClear()
     {
         //ミニゲーム用オブジェクトの起動
         foreach (var obj in NetworkObjects)
@@ -222,7 +222,7 @@ public class MiniGame : MonoBehaviour
         }
     }
 
-    private void UpdateGameClear()
+    protected virtual void UpdateGameClear()
     {
         //ミニゲーム用オブジェクトの更新
         foreach (var obj in NetworkObjects)
