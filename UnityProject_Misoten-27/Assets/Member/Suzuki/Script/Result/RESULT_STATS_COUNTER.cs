@@ -11,7 +11,9 @@ using UnityEngine.SceneManagement;
 //
 // ■ 星
 //   ミニゲームの結果（澤田さんの MiniGameStateChanged）のうち、
-//   自分が遊んだものの星を 1 回ずつ足す
+//   自分が遊んだものの星を 1 回ずつ足す（同じミニゲームのやり直しも全部足す：★2 と ★3 なら 5）
+//   足した合計は、自分のプレイヤーの PlayerScore（高橋さん）にも入れる
+//   → 澤田さんの順位決め（PlayerScore の合計点で決まる）も、この星の合計で決まる
 //
 // ■ 運動データ
 //   フィールドの端末（FieldDataReceiver）のデータが空になった瞬間に、
@@ -157,6 +159,21 @@ public class RESULT_STATS_COUNTER : MonoBehaviour
         }
 
         RESULT_STATS.AddStars(packet.m_stars);
+
+        // 順位用：自分の PlayerScore に「星の合計」を入れる
+        //   PlayerScore はミニゲームごとに一番よい点だけを残す作りなので、
+        //   ミニゲームを指定せず（null）、増えていく合計をまとめて 1 つとして入れる
+        //   （合計は増える一方なので、毎回「今の合計」に置きかわる）
+        PlayerScore score = m_session.LocalMiniGamePlayerScore;
+
+        if (score != null)
+        {
+            score.SetMiniGameScore(null, RESULT_STATS.Stars);
+        }
+        else
+        {
+            Debug.LogWarning("RESULT_STATS_COUNTER: 自分の PlayerScore が見つからないので、順位に星が入りません");
+        }
     }
 
     // 運動データ：端末のデータが空になった瞬間を見る
