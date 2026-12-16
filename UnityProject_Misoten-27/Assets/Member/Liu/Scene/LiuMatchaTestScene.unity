@@ -942,7 +942,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2063161660900363489, guid: 5727c9e1934d5c8489f98437be529506, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.1564154
+      value: 1.1564153
       objectReference: {fileID: 0}
     - target: {fileID: 3892643329719974912, guid: 5727c9e1934d5c8489f98437be529506, type: 3}
       propertyPath: m_Name
@@ -995,6 +995,10 @@ PrefabInstance:
     - target: {fileID: 4637594863389467924, guid: 5727c9e1934d5c8489f98437be529506, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6496131033816007352, guid: 5727c9e1934d5c8489f98437be529506, type: 3}
+      propertyPath: m_foamAmount
+      value: 0.866
       objectReference: {fileID: 0}
     - target: {fileID: 6496131033816007352, guid: 5727c9e1934d5c8489f98437be529506, type: 3}
       propertyPath: m_orbitRadius

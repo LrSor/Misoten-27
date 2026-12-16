@@ -12980,6 +12980,75 @@ MonoBehaviour:
     - {fileID: 1685090713}
     - {fileID: 49143299}
     - {fileID: 49143294}
+--- !u!1 &6871125050
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6871125051}
+  - component: {fileID: 6871125052}
+  - component: {fileID: 6871125053}
+  m_Layer: 0
+  m_Name: LiuFieldTransition
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6871125051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6871125050}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6871125052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6871125050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4154c66fca7262678552cec1e78f1d8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LIU_TILE_TRANSITION
+  m_logo: {fileID: 21300000, guid: 3c46a038317c0da836b03f4bfb7c83b4, type: 3}
+  m_rows: 7
+  m_logoScale: 1
+  m_coverSeconds: 0.43
+  m_popSeconds: 0.16
+  m_holdSeconds: 0.25
+  m_revealSeconds: 0.43
+  m_introArt: {fileID: 0}
+  m_content: {fileID: 0}
+--- !u!114 &6871125053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6871125050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0efb2a3393c8fc74dae99bab4bff2df, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LIU_FIELD_TRANSITION
+  m_fieldCanvas: {fileID: 1624692119}
+  m_resultScene: LiuResultScene
+  m_finishSeconds: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -12995,3 +13064,4 @@ SceneRoots:
   - {fileID: 1848735380}
   - {fileID: 1578073094}
   - {fileID: 1662656167}
+  - {fileID: 6871125051}
