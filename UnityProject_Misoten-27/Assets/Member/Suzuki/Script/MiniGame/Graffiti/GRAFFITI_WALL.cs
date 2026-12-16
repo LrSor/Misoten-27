@@ -8,7 +8,12 @@ using UnityEngine;
 //   （汚れの 5 段階は GRAFFITI_GAME が決めて、ここに伝える）
 // ・今は仮の見た目：「落書き」の子の板（PLACEHOLDER_COLOR 付き）が落書き
 //
-// ■ 本番の絵ができたら
+// ■ 壁の絵（6_Level5 ～ 6_Level1）
+//   ・「壁の絵を出す板」の絵を、汚れの段階に合わせて差しかえる
+//   ・「段階ごとの壁の絵」は汚れがひどい順（Level5 → … → Level1）。最後の 1 枚が、きれいになったとき
+//   ・ここに絵が入っているときは、仮の落書き（色の板）は使わない
+//
+// ■ 本番の絵ができたら（物ごと切り替えたいとき）
 //   ・「段階ごとに切り替える物」に、汚れの段階ごとの絵（汚れがひどい順）を入れると、
 //     その段階のものだけ表示される
 //   ・仮の落書き（「落書き」の子）は消してよい
@@ -27,6 +32,18 @@ public class GRAFFITI_WALL : MonoBehaviour
     [Tooltip("色が変わるときの、なめらかさ")]
     [SerializeField]
     private float m_fadeSmoothness = 6f;
+
+    [Header("壁の絵（汚れがひどい順。最後の 1 枚がきれいになったとき）")]
+    [Tooltip("壁の絵を出す板")]
+    [SerializeField]
+    private Renderer m_pictureRenderer;
+
+    [Tooltip("段階ごとの壁の絵（6_Level5, 6_Level4, … , 6_Level1 の順）")]
+    [SerializeField]
+    private Texture[] m_pictureTextures;
+
+    private MaterialPropertyBlock m_pictureBlock;
+    private int m_pictureIndex = -1;
 
     [Header("本番の絵（汚れがひどい順。空欄でもよい）")]
     [Tooltip("段階ごとに切り替える物。きれい度に合わせて 1 つだけ表示する")]
@@ -56,6 +73,7 @@ public class GRAFFITI_WALL : MonoBehaviour
     {
         m_targetRate = Mathf.Clamp01(rate);
         UpdateStageObjects();
+        UpdatePicture();
     }
 
     // 最初の汚れた状態に戻す
@@ -65,6 +83,38 @@ public class GRAFFITI_WALL : MonoBehaviour
         m_rate = 0f;
         ApplyColor();
         UpdateStageObjects();
+        UpdatePicture();
+    }
+
+    // きれい度に合わせて、壁の絵を差しかえる
+    //   絵が 5 枚なら、きれい度 0 → 1 枚目（Level5）、0.25 → 2 枚目、… 、1 → 5 枚目（Level1）
+    void UpdatePicture()
+    {
+        if (m_pictureRenderer == null || m_pictureTextures == null || m_pictureTextures.Length == 0)
+        {
+            return;
+        }
+
+        int index = Mathf.Clamp(
+            Mathf.RoundToInt(m_targetRate * (m_pictureTextures.Length - 1)),
+            0, m_pictureTextures.Length - 1);
+
+        if (index == m_pictureIndex || m_pictureTextures[index] == null)
+        {
+            return;
+        }
+
+        m_pictureIndex = index;
+
+        if (m_pictureBlock == null)
+        {
+            m_pictureBlock = new MaterialPropertyBlock();
+        }
+
+        m_pictureRenderer.GetPropertyBlock(m_pictureBlock);
+        m_pictureBlock.SetTexture("_BaseMap", m_pictureTextures[index]);   // URP
+        m_pictureBlock.SetTexture("_MainTex", m_pictureTextures[index]);
+        m_pictureRenderer.SetPropertyBlock(m_pictureBlock);
     }
 
     void Update()

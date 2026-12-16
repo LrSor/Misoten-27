@@ -114,10 +114,20 @@ public class SHAKE_EFFECTS : MiniGameObject
     // まっすぐ振れたとき、キラキラをパッと光らせる
     void OnSwung(float point)
     {
+        if (!m_input.IsStraight)
+        {
+            return;
+        }
+
+        FlashSwing();
+    }
+
+    // 振った瞬間のキラキラ（通信中の Client からも呼ぶ）
+    public void FlashSwing()
+    {
         if (!m_isActive ||
             m_sparkleParticle == null ||
-            m_swingFlash <= 0f ||
-            !m_input.IsStraight)
+            m_swingFlash <= 0f)
         {
             return;
         }
@@ -168,10 +178,30 @@ public class SHAKE_EFFECTS : MiniGameObject
             return;
         }
 
-        int level = (int)m_input.Level;
+        ApplyState((int)m_input.Level, m_input.Straightness, m_input.IsIdle);
+    }
 
-        float speedLines = GetValue(m_speedLinesSource, m_speedLinesByLevel, level);
-        float sparkle = GetValue(m_sparkleSource, m_sparkleByLevel, level);
+    //==================================================
+    // 通信中の、遊んでいる人の PC（Client）用
+    // ミニゲームは Host の PC で動いているので、届いた状態で演出だけ動かす
+    //==================================================
+
+    // 演出を出す / 消す（Activate / Deactivate の代わり）
+    public void SetViewActive(bool isActive)
+    {
+        if (m_isActive == isActive) return;
+
+        if (isActive) Activate();
+        else Deactivate();
+    }
+
+    // 速さの段階・まっすぐさ・振っていないか、を渡して演出を動かす
+    public void ApplyState(int level, float straightness, bool isIdle)
+    {
+        if (!m_isActive) return;
+
+        float speedLines = GetValue(m_speedLinesSource, m_speedLinesByLevel, level, straightness);
+        float sparkle = GetValue(m_sparkleSource, m_sparkleByLevel, level, straightness);
         float shake = GetLevelValue(m_shakeByLevel, level, 0f);
         float fov = m_useZoom ? GetLevelValue(m_fovByLevel, level, 0f) : 0f;
 
@@ -180,10 +210,10 @@ public class SHAKE_EFFECTS : MiniGameObject
         // 一番速い段階のときは、キラキラを明るくする
         if (m_sparkleParticle != null)
         {
-            m_sparkleParticle.IsFast = m_input.Level == SHAKE_INPUT.SPEED_LEVEL.FAST;
+            m_sparkleParticle.IsFast = level == (int)SHAKE_INPUT.SPEED_LEVEL.FAST;
         }
 
-        UpdatePrompt();
+        UpdatePrompt(isIdle);
     }
 
     void Apply(float speedLines, float sparkle, float shake, float fov)
@@ -220,10 +250,8 @@ public class SHAKE_EFFECTS : MiniGameObject
     }
 
     // 段階の値に、まっすぐさを掛ける
-    float GetValue(SOURCE source, float[] values, int level)
+    float GetValue(SOURCE source, float[] values, int level, float straight)
     {
-        float straight = m_input.Straightness;
-
         switch (source)
         {
             case SOURCE.STRAIGHT:
@@ -253,14 +281,14 @@ public class SHAKE_EFFECTS : MiniGameObject
         return values[Mathf.Clamp(level, 0, values.Length - 1)];
     }
 
-    void UpdatePrompt()
+    void UpdatePrompt(bool isIdle)
     {
         if (m_actionPrompt == null)
         {
             return;
         }
 
-        if (m_input.IsIdle)
+        if (isIdle)
         {
             m_idleTime += Time.deltaTime;
         }

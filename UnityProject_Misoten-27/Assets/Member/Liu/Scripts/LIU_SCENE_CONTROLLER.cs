@@ -202,7 +202,7 @@ public class LIU_SCENE_CONTROLLER : MonoBehaviour
 
     public static bool IsTransitioning
     {
-        get { return g_transitionFlag; }
+        get { return g_transitionFlag || LIU_TILE_TRANSITION.IsPlaying; }
     }
 
 
@@ -251,8 +251,15 @@ public class LIU_SCENE_CONTROLLER : MonoBehaviour
 
     private void StartTransition(string sceneName)
     {
-        if (g_transitionFlag)
+        if (IsTransitioning)
         {
+            return;
+        }
+
+        // タイル演出を明示的に追加したシーンだけ、新しい演出を使用する。
+        if (TryGetComponent(out LIU_TILE_TRANSITION tiles) && tiles.isActiveAndEnabled)
+        {
+            tiles.LoadScene(sceneName);
             return;
         }
 

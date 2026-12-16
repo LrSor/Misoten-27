@@ -1,0 +1,36 @@
+Stars and Milky Way texture
+Source: NASA Scientific Visualization Studio, Deep Star Maps 2020
+https://svs.gsfc.nasa.gov/4851/
+Original: starmap_2020_4k.exr (4096 x 2048)
+Derived asset: MilkyWay2048.png (2048 x 1024, 2:1 aspect ratio retained).
+Downsampled and tone mapped to 8-bit sRGB for a compressed game texture.
+Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio.
+Gaia DR2: ESA/Gaia/DPAC.
+Media usage: https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Procedural sky shader
+Adapted from Unity Technologies' URP procedural sky sample:
+https://github.com/Unity-Technologies/ShaderGraph-MasterStack-Samples/blob/main/Assets/Shaders/Skybox-Procedural-Universal.shader
+Added a Milky Way texture sample, horizon mask and time-controlled visibility.
+The original shader's identifiers are retained in the upstream implementation.
+
+Unity built-in shader source. Copyright (c) 2016 Unity Technologies.
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

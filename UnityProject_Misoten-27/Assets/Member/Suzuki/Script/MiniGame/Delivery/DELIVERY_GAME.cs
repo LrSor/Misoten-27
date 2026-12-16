@@ -14,6 +14,12 @@ using UnityEngine.UI;
 // ・ゴールしたら、ミニゲームが終わってクエストを受けた場所に戻る（MiniGameSystem がしてくれる）
 //
 // ・高橋さんのテンプレート（Template_MiniGame）をもとにしている
+//
+// ■ 通信（澤田さんの通信）
+//   ・ミニゲームは Host の PC で動く。遊んでいる人の入力は SHAKE_INPUT が通信で受け取る
+//   ・遊んでいる人の PC（Client）へは、ミニゲームの物の位置しか送られないので、
+//     「NetworkState」という見えない物の位置と大きさに、進み具合や速さを書いて送る
+//     Client はそれを読んで、配達員・距離の文字・演出を動かす
 //==================================================
 public class DELIVERY_GAME : MiniGame
 {
@@ -61,21 +67,23 @@ public class DELIVERY_GAME : MiniGame
     private float m_moveSmoothness = 5f;
 
     [Header("スコア（早くゴールするほど高い）")]
+    // 星は高橋さんの MiniGame の「星の基準」で決まる（初期値：1000 未満 ★1 / 2000 未満 ★2 / それ以上 ★3）
+    // 最高点を 3000 にして、早くゴールすれば ★3 まで届くようにしている
     [Tooltip("この秒数以内にゴールしたら最高点")]
     [SerializeField]
     private float m_bestTime = 10f;
 
     [Tooltip("最高点")]
     [SerializeField]
-    private int m_maxScore = 1000;
+    private int m_maxScore = 3000;
 
     [Tooltip("最低点（どれだけ遅くてもゴールすればもらえる）")]
     [SerializeField]
-    private int m_minScore = 100;
+    private int m_minScore = 300;
 
     [Tooltip("最高点の時間より 1 秒遅れるごとに減る点数")]
     [SerializeField]
-    private int m_penaltyPerSecond = 40;
+    private int m_penaltyPerSecond = 120;
 
     [Header("カメラ")]
     [Tooltip("ミニゲームのカメラ。結果画面が終わってカメラが切れたら、配達員をスタートに戻す")]
@@ -95,6 +103,20 @@ public class DELIVERY_GAME : MiniGame
     [Tooltip("ゴールまでの距離を出す文字（空欄でもよい）")]
     [SerializeField]
     private Text m_distanceText;
+
+    [Header("通信")]
+    [Tooltip("速さの演出（Client で動かす）")]
+    [SerializeField]
+    private SHAKE_EFFECTS m_effects;
+
+    [Tooltip("状態を Client へ送るための見えない物（SHAKE_INPUT の子に置く）")]
+    [SerializeField]
+    private Transform m_networkState;
+
+    // Client で前に読んだ状態
+    private bool m_viewActive;
+    private bool m_viewGoal;
+    private int m_viewSwings;
 
     private float m_points;
     private float m_progress;          // 見た目の進み具合（0～1）
@@ -141,6 +163,17 @@ public class DELIVERY_GAME : MiniGame
         //基底クラス内処理(ミニゲーム用オブジェクトの実行)
         base.UpdateMiniGame();
 
+        UpdateGame();
+
+        // 通信中の Host：状態を Client へ送る
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
+    }
+
+    void UpdateGame()
+    {
         if (m_isFinished)
         {
             return;
@@ -231,6 +264,11 @@ public class DELIVERY_GAME : MiniGame
 
         SetUiActive(true);
         UpdateDistanceText();
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(true);
+        }
     }
 
     public override void Deactivate()
@@ -241,6 +279,130 @@ public class DELIVERY_GAME : MiniGame
         // 配達員は結果画面のあいだゴールに立たせておく
         // （カメラが切れたときに、スタートに戻す）
         SetUiActive(false);
+
+        if (IsNetworkControlled && IsNetworkAuthority)
+        {
+            WriteNetworkState(false);
+        }
+    }
+
+    //==================================================
+    // 通信：Host → Client
+    //   NetworkState の
+    //     位置   x：速さの段階（0～3） y：まっすぐさ（0～1） z：進み具合（0～1）
+    //     大きさ x：振っていない（2）/ 振っている（1）
+    //            y：ゴールした（2）/ まだ（1）
+    //            z：振った回数（1～100 をくり返す。増えたら Client で光らせる）
+    //     表示   ミニゲーム中か
+    //==================================================
+
+    void WriteNetworkState(bool isActive)
+    {
+        if (m_networkState == null) return;
+
+        int level = m_input != null ? (int)m_input.Level : 0;
+        float straight = m_input != null ? m_input.Straightness : 1f;
+        bool idle = m_input == null || m_input.IsIdle;
+        int swings = m_input != null ? m_input.SwingCount % 100 : 0;
+
+        m_networkState.localPosition = new Vector3(level, straight, m_progress);
+        m_networkState.localScale = new Vector3(idle ? 2f : 1f, m_isGoal ? 2f : 1f, swings + 1f);
+        m_networkState.localRotation = Quaternion.identity;
+
+        if (m_networkState.gameObject.activeSelf != isActive)
+        {
+            m_networkState.gameObject.SetActive(isActive);
+        }
+    }
+
+    // 通信中の Client：届いた状態で見た目を動かす（ミニゲームの中身は Host で動いている）
+    void LateUpdate()
+    {
+        if (!IsNetworkControlled || IsNetworkAuthority || m_networkState == null)
+        {
+            return;
+        }
+
+        bool isActive = m_networkState.gameObject.activeSelf;
+
+        if (isActive != m_viewActive)
+        {
+            m_viewActive = isActive;
+
+            if (isActive)
+            {
+                ResetCourse();
+                m_viewGoal = false;
+                m_viewSwings = 0;
+            }
+
+            SetUiActive(isActive);
+
+            if (m_effects != null) m_effects.SetViewActive(isActive);
+        }
+
+        if (!isActive)
+        {
+            return;
+        }
+
+        Vector3 state = m_networkState.localPosition;
+        Vector3 flags = m_networkState.localScale;
+
+        int level = Mathf.Clamp(Mathf.RoundToInt(state.x), 0, 3);
+        float straight = Mathf.Clamp01(state.y);
+        bool idle = flags.x > 1.5f;
+        bool goal = flags.y > 1.5f;
+        int swings = Mathf.RoundToInt(flags.z) - 1;
+
+        // 配達員：届いた進み具合へなめらかに追いつく
+        m_progress = Mathf.Lerp(m_progress, Mathf.Clamp01(state.z), 1f - Mathf.Exp(-Time.deltaTime * 12f));
+
+        if (m_runner != null && m_start != null && m_goal != null)
+        {
+            m_runner.position = Vector3.Lerp(m_start.position, m_goal.position, m_progress);
+        }
+
+        if (m_runnerVisual != null && !goal)
+        {
+            m_runnerVisual.SetLevel((SHAKE_INPUT.SPEED_LEVEL)level);
+        }
+
+        // 演出
+        if (m_effects != null)
+        {
+            m_effects.ApplyState(level, straight, idle);
+
+            if (swings != m_viewSwings && swings >= 0)
+            {
+                m_viewSwings = swings;
+
+                if (!idle) m_effects.FlashSwing();
+            }
+        }
+
+        // ゴールした瞬間
+        if (goal && !m_viewGoal)
+        {
+            m_viewGoal = true;
+
+            if (m_runnerVisual != null) m_runnerVisual.SetGoal();
+
+            if (m_goalSparkle != null)
+            {
+                m_goalSparkle.Burst(m_goalSparkleCount);
+                m_goalSparkle.Flash(1f);
+            }
+        }
+
+        if (goal)
+        {
+            if (m_distanceText != null) m_distanceText.text = "ゴール！";
+        }
+        else
+        {
+            UpdateDistanceText();
+        }
     }
 
     void ResetCourse()

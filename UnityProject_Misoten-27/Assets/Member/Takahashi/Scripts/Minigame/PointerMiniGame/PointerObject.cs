@@ -71,7 +71,6 @@ public class PointerObject : MiniGameObject
         if (!hasJoycon)
         {
             //デバッグ用キーボード操作を以下に記載
-
             Vector3 pos = Vector3.zero;
 
 
@@ -88,11 +87,12 @@ public class PointerObject : MiniGameObject
                 pos.x -= m_keyboardSpeed;
             }
             if (Keyboard.current.dKey.isPressed)
-            {  
+            {
                 pos.x += m_keyboardSpeed;
             }
 
             gameObject.transform.position += pos;
+
 
             return;
         }

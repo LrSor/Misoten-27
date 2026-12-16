@@ -1,10 +1,10 @@
 using Unity.IO.LowLevel.Unsafe;
 using UnityEngine;
 
-//ƒ~ƒjƒQ[ƒ€—pƒIƒuƒWƒFƒNƒgŠî’êƒNƒ‰ƒX
+//ãƒŸãƒ‹ã‚²ãƒ¼ãƒ ç”¨ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆåŸºåº•ã‚¯ãƒ©ã‚¹
 public class MiniGameObject : MonoBehaviour
 {
-    public bool IsNetworkControlled { get; private set; } // å¤‰æ›´ Sawada
+    public bool IsNetworkControlled { get; private set; } // èŸç”»å³© Sawada
     public bool IsNetworkAuthority { get; private set; }
     protected MiniGameNetworkInput NetworkInput { get; private set; }
     public void ConfigureNetwork(bool controlled, bool authority)
@@ -18,16 +18,28 @@ public class MiniGameObject : MonoBehaviour
 
     public virtual void Activate()
     {
-        // ˆ—‚È‚µiŒp³æ‚Å‹Lqj
+        // å‡¦ç†ãªã—ï¼ˆç¶™æ‰¿å…ˆã§è¨˜è¿°ï¼‰
     }
 
     public virtual void Deactivate() 
     {
-        // ˆ—‚È‚µiŒp³æ‚Å‹Lqj
+        // å‡¦ç†ãªã—ï¼ˆç¶™æ‰¿å…ˆã§è¨˜è¿°ï¼‰
     }
 
     public virtual void UpdateObject()
     {
-        // ˆ—‚È‚µiŒp³æ‚Å‹Lqj
+        // å‡¦ç†ãªã—ï¼ˆç¶™æ‰¿å…ˆã§è¨˜è¿°ï¼‰
+    }
+
+    public virtual void ActivateGameClear()
+    {
+        // å‡¦ç†ãªã—ï¼ˆç¶™æ‰¿å…ˆã§è¨˜è¿°ï¼‰
+        // ä¸è¦ãªã‚‰ã°è¨˜è¼‰ã—ãªãã¦ã‚‚è‰¯ã—
+    }
+
+    public virtual void UpdateGameClear()
+    {
+        // å‡¦ç†ãªã—ï¼ˆç¶™æ‰¿å…ˆã§è¨˜è¿°ï¼‰
+        // ä¸è¦ãªã‚‰ã°è¨˜è¼‰ã—ãªãã¦ã‚‚è‰¯ã—
     }
 }

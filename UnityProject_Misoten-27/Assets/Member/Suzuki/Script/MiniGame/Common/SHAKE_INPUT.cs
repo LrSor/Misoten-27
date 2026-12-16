@@ -202,6 +202,9 @@ public class SHAKE_INPUT : MiniGameObject
 
         m_joycon = null;
 
+        // 通信中（澤田さんの通信）：遊んでいる人の PC から届く入力を使うので、Joy-Con はつながない
+        if (IsNetworkControlled) return;
+
         //デバッグ用: キーボード操作が有効の場合、ジョイコンの初期化を停止
         JoyconManager joyconManager = FindFirstObjectByType<JoyconManager>();
         if (joyconManager == null ||
@@ -234,7 +237,12 @@ public class SHAKE_INPUT : MiniGameObject
     //オブジェクト更新関数
     public override void UpdateObject()
     {
-        if (m_joycon == null)
+        // 通信中：遊んでいる人の Joy-Con（またはキーボード）の値が届く
+        if (IsNetworkControlled)
+        {
+            UpdateSensor(NetworkInput.m_acceleration, NetworkInput.m_gyro, NetworkInput.m_isLeft);
+        }
+        else if (m_joycon == null)
         {
             //デバッグ用キーボード操作
             UpdateKeyboard();
@@ -281,10 +289,14 @@ public class SHAKE_INPUT : MiniGameObject
     //==================================================
     void UpdateJoycon()
     {
-        Vector3 accel = m_joycon.GetAccel();
+        UpdateSensor(m_joycon.GetAccel(), m_joycon.GetGyro(), m_joycon.isLeft);
+    }
 
+    // 加速度とジャイロから振りを数える（Joy-Con から直接でも、通信で届いた値でも同じ）
+    void UpdateSensor(Vector3 accel, Vector3 gyro, bool isLeft)
+    {
         //ジョイコンが R の場合、加速度 Y と Z の向きをそろえる（高橋さんの RotateObject と同じ）
-        if (!m_joycon.isLeft)
+        if (!isLeft)
         {
             accel.y = -accel.y;
             accel.z = -accel.z;
@@ -318,7 +330,7 @@ public class SHAKE_INPUT : MiniGameObject
         }
         else
         {
-            DetectAnyDirection(accel, m_joycon.GetGyro());
+            DetectAnyDirection(accel, gyro);
         }
 
         // 振っていないときも、持ち方のまっすぐさは演出に反映する
