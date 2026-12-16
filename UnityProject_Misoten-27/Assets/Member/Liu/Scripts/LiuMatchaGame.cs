@@ -57,6 +57,8 @@ public class LiuMatchaGame : MiniGame
     private Text m_failureText;
     private string m_brokenBowlMessage;
 
+    public override float NetworkRemainingSeconds => m_showTimer ? base.NetworkRemainingSeconds : -1f;
+
     private void Awake()
     {
 #if UNITY_EDITOR
