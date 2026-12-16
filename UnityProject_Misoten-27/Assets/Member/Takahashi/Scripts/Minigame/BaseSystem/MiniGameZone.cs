@@ -58,7 +58,7 @@ public class MiniGameZone : MonoBehaviour
     void Update()
     {
         if (NetworkOwnsScene) return; // 変更 Sawada
-        if(m_isPlayingFlag)
+        if (m_isPlayingFlag)
         {
             return;
         }
@@ -79,6 +79,7 @@ public class MiniGameZone : MonoBehaviour
         if (m_playerObject && m_joycon.GetButtonDown(Joycon.Button.SHOULDER_2))
         {
             //ミニゲーム起動(引数でプレイヤーオブジェクトを渡す)
+            Debug.Log("ミニゲームシステム起動");
             m_system.Activate(m_playerObject);
             m_isPlayingFlag = true;
         }
@@ -118,6 +119,8 @@ public class MiniGameZone : MonoBehaviour
         {
             //メンバ変数にプレイヤーオブジェクトを紐付け
             m_playerObject = other.gameObject;
+
+            m_system.SetPlayerObject(m_playerObject);
         }
     }
 
@@ -134,6 +137,7 @@ public class MiniGameZone : MonoBehaviour
 
                 //メンバ変数に紐付けされたプレイヤーオブジェクトを解除
                 m_playerObject = null;
+                m_system.ResetPlayerObject();
             }
         }
     }

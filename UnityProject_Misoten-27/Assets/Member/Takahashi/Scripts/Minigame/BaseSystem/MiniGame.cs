@@ -22,6 +22,8 @@ public class MiniGame : MonoBehaviour
     private int m_score = 0;
     private bool m_isGameClearFlag = true;
 
+
+
     [Header("星の基準(0～X-1で★1 | X～Y-1で★2 | Y以上で★3) 今後使います")]
     [SerializeField] Vector2 m_starStandard = new Vector2(1000, 2000);
     private bool m_isArmoredFlag = false;
@@ -83,13 +85,16 @@ public class MiniGame : MonoBehaviour
     public virtual void Activate()
     {
 
-        Debug.Log("ミニゲームActivate");
+        //Debug.Log("ミニゲームActivate");
         //変数初期化
         if (IsNetworkControlled && !IsNetworkAuthority) return; // 変更 Sawada
         m_isActiveFlag = true;
         m_isGameClearFlag = false; // 変更 Takahashi
         m_isFinishFlag = false;
         m_score = 0;
+
+        //アーマー装備をチェック
+        gameObject.GetComponent<MiniGameSystem>().SetIsArmoredBySystem();
 
         //ミニゲーム用オブジェクトの初期化
         foreach (var obj in NetworkObjects) // 変更 Sawada
