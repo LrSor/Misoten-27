@@ -94,7 +94,7 @@ public class MiniGameSystem : MonoBehaviour
     [Header("対応アーマー")]
     [SerializeField] BaseArmorSO m_baseArmor = null;
     //装備中フラグ
-    private bool m_isArmoredFlag = false;
+    //private bool m_isArmoredFlag = false;
 
     void Start()
     {
@@ -314,7 +314,10 @@ public class MiniGameSystem : MonoBehaviour
 
     public void Activate(GameObject playerObject)
     {
+        Debug.Log("ミニゲームSystemの初期化");
         if (Sawada.Cordex.NetworkTestSession.HasMiniGameNetworking(gameObject.scene)) return; // 変更 Sawada
+        
+
         //メンバ変数へプレイヤーオブジェクトを紐付け
         m_playerObject = playerObject;
         //プレイヤー本体の動作を停止
@@ -337,12 +340,18 @@ public class MiniGameSystem : MonoBehaviour
         m_miniGameCamera.gameObject.SetActive(true);
         m_playerCanvas.gameObject.SetActive(false);
 
+        Debug.Log("アーマー取得開始");
         //アーマーの取得
-        Inventory inv = m_playerObject.GetComponent<Inventory>();
+        Inventory inv = m_playerObject.GetComponentInChildren<Inventory>();
         BaseArmorSO baseArmor0 = inv.GetArmorAt(0);
         BaseArmorSO baseArmor1 = inv.GetArmorAt(1);
+
         //アーマー装備済みであるかの設定
         m_minigame.SetIsArmored(baseArmor0 == m_baseArmor || baseArmor1 == m_baseArmor);
+        if(m_minigame.GetIsArmored())
+        {
+            Debug.Log("装備済み");
+        }
 
         //デバッグ用: キーボード操作が有効の場合、ジョイコンの初期化を停止
         JoyconManager joyconManager = GameObject.FindFirstObjectByType<JoyconManager>();
@@ -396,5 +405,30 @@ public class MiniGameSystem : MonoBehaviour
     public float GetScore()
     {
         return m_scoreNum;
+    }
+
+    public void SetIsArmoredBySystem()
+    {
+        //アーマーの取得
+        Inventory inv = m_playerObject.GetComponentInChildren<Inventory>();
+        BaseArmorSO baseArmor0 = inv.GetArmorAt(0);
+        BaseArmorSO baseArmor1 = inv.GetArmorAt(1);
+
+        //アーマー装備済みであるかの設定
+        m_minigame.SetIsArmored(baseArmor0 == m_baseArmor || baseArmor1 == m_baseArmor);
+        if (m_minigame.GetIsArmored())
+        {
+            Debug.Log("装備済み");
+        }
+    }
+
+    public void SetPlayerObject(GameObject pl)
+    {
+        m_playerObject = pl;
+    }
+
+    public void ResetPlayerObject()
+    {
+        m_playerObject = null;
     }
 }

@@ -68,6 +68,11 @@ public class BlessedShower : MiniGame
         m_limitText.gameObject.SetActive(true);
 
         m_sun.SetActive(true);
+        Debug.Log("minigameAct");
+        if(!GetIsArmored())
+        {
+            return;
+        }
 
         m_audioSource.Play();
     }
