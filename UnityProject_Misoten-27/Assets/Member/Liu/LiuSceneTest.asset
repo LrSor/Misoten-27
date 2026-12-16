@@ -30,6 +30,8 @@ MonoBehaviour:
     m_path: Assets/Member/Liu/Scene/LiuMainScene.unity
   - m_enabled: 1
     m_path: Assets/Member/Liu/Scene/LiuMiniGameScene.unity
+  - m_enabled: 1
+    m_path: Assets/Member/Liu/Scene/LiuFieldUIScene.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:
