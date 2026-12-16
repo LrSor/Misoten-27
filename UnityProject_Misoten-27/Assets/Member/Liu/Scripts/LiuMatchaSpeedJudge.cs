@@ -52,6 +52,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     private LiuMatchaWhiskMotion m_whiskMotion;
 
     public float CurrentSpeed { get; private set; }
+    public float MaxGoodSpeed => m_maxGoodSpeed + m_roundSpeedBonus;
 
     public SpeedState CurrentState { get; private set; }
         = SpeedState.Stopped;
@@ -64,9 +65,8 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     private void Update()
     {
         var manager = JoyconManager.Instance;
-        if (manager != null && !manager.GetIsKeyboardPlay())
+        if (manager != null && !manager.GetIsKeyboardPlay() && TryReadRightJoycon(manager))
         {
-            ReadRightJoycon(manager);
             return;
         }
 
@@ -98,7 +98,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
         SetSpeed(speed);
     }
 
-    private void ReadRightJoycon(JoyconManager manager)
+    private bool TryReadRightJoycon(JoyconManager manager)
     {
         Joycon right = manager.EnableIMU && manager.j != null
             ? manager.j.Find(pad => pad != null && !pad.isLeft && pad.state == Joycon.state_.IMU_DATA_OK)
@@ -109,12 +109,17 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
             m_rightJoycon = right;
         }
 
-        float speed = right == null ? 0f :
-            m_circle.Sample(right.GetAccel(), Time.unscaledDeltaTime, m_minCircleAcceleration);
+        if (right == null)
+        {
+            if (!m_keyboardTest) SetSpeed(0f);
+            return false;
+        }
+        float speed = m_circle.Sample(right.GetAccel(), Time.unscaledDeltaTime, m_minCircleAcceleration);
         if (m_invertJoyconDirection)
             speed = -speed;
 
         ApplySpeed(Mathf.Abs(speed), speed < 0f);
+        return true;
     }
 
     public void SetRoundEquipment(QuestData quest, PartData equippedPart)
@@ -160,7 +165,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
         {
             nextState = SpeedState.TooSlow;
         }
-        else if (CurrentSpeed <= m_maxGoodSpeed + m_roundSpeedBonus)
+        else if (CurrentSpeed <= MaxGoodSpeed)
         {
             nextState = SpeedState.Good;
         }

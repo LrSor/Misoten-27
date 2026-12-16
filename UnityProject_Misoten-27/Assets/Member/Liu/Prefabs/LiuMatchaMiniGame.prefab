@@ -200,6 +200,7 @@ GameObject:
   - component: {fileID: 3466563396565967500}
   - component: {fileID: 8644630198296399115}
   - component: {fileID: 6146319366887145217}
+  - component: {fileID: 8380221673819804152}
   m_Layer: 5
   m_Name: Stars
   m_TagString: Untagged
@@ -268,6 +269,19 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: 3
+--- !u!114 &8380221673819804152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1743332532260912180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cfa49f7b3a3c2b448300bdba41ff6ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LiuMatchaStarReveal
+  m_starInterval: 0.3
 --- !u!1 &1751886971996809881
 GameObject:
   m_ObjectHideFlags: 0
@@ -412,11 +426,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiuMatchaSpeedJudge
   m_minGoodSpeed: 0.6
-  m_maxGoodSpeed: 1.5
+  m_maxGoodSpeed: 1.9
+  m_groupSpeedBonus: 0.5
+  m_exactSpeedBonus: 1
   m_keyboardTest: 1
   m_slowTestSpeed: 0.3
   m_normalTestSpeed: 1
   m_fastTestSpeed: 2
+  m_minCircleAcceleration: 0.025
+  m_invertJoyconDirection: 0
 --- !u!114 &7898701023242254066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -430,6 +448,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiuMatchaBowlDamage
   m_breakAfterSeconds: 3
+  m_armorCrackSpeedBonus: 0.5
   m_overSpeedTime: 0
   m_isBroken: 0
 --- !u!114 &2998135915860306837
@@ -900,6 +919,7 @@ MonoBehaviour:
   m_countNum: 3
   m_score: {fileID: 8059264090610750222}
   m_gameOver: {fileID: 8699622926575840643}
+  m_baseArmor: {fileID: 11400000, guid: 521f7a2a6b8efd547b38d15a9a79f916, type: 2}
 --- !u!114 &-8123970425412465635
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -916,10 +936,13 @@ MonoBehaviour:
   - {fileID: 2998135915860306837}
   - {fileID: 2967645640742877521}
   m_bowlDamage: {fileID: 7898701023242254066}
+  m_testArmor: {fileID: 11400000, guid: 521f7a2a6b8efd547b38d15a9a79f916, type: 2}
   m_questData: {fileID: 11400000, guid: 2ba977a8437f1d448bee251b74c94abe, type: 2}
   m_gameOverPanel: {fileID: 6807314646420757200}
   m_scoreDisplay: {fileID: 9217939556297877653}
   m_targetTurns: 10
+  m_feedbackPrefab: {fileID: 1003, guid: 503fd92e0a39454d9b1870ecb43d30dd, type: 3}
+  m_countdownText: {fileID: 7330772994942494980}
   m_timeLimit: 30
   m_twoStarSeconds: 7
   m_threeStarSeconds: 15

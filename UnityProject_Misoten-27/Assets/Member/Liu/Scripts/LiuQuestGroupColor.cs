@@ -8,12 +8,39 @@ public class LiuQuestGroupColor : MonoBehaviour
 
     private Quest m_quest;
     private LIU_QUEST_STATUS m_questStatus;
+    private Quaternion m_markRotation;
+    private bool m_showMarkFlag;
 
     private void Awake()
     {
         // 同じオブジェクトのクエストと受注状態を取得する。
         m_quest = GetComponent<Quest>();
         m_questStatus = GetComponent<LIU_QUEST_STATUS>();
+        if (questMark != null)
+        {
+            m_markRotation = questMark.transform.localRotation;
+            m_showMarkFlag = questMark.enabled;
+        }
+    }
+
+    // パネルを開いた地点では感嘆符を隠し、他の地点では文字の表をカメラに向ける。
+    public void UpdateView(Camera viewCamera, Quest panelQuest)
+    {
+        if (questMark == null) return;
+        questMark.enabled = m_showMarkFlag && m_quest != panelQuest;
+        if (viewCamera == null)
+        {
+            questMark.transform.localRotation = m_markRotation;
+            return;
+        }
+        if (!questMark.enabled) return;
+
+        Transform view = viewCamera.transform;
+        Vector3 direction = questMark.transform.position - view.position;
+        if (viewCamera.orthographic)
+            questMark.transform.rotation = view.rotation;
+        else if (direction.sqrMagnitude > 0.000001f)
+            questMark.transform.rotation = Quaternion.LookRotation(direction, view.up);
     }
 
     private void LateUpdate()

@@ -15,6 +15,8 @@ public class LiuPartPickupController : MonoBehaviour
 
     [Header("取得案内")]
     [SerializeField] private TMP_Text m_pickupText;
+    [SerializeField] private LIU_FIELD_NAVIGATION m_navigation;
+    [SerializeField] private CODEX_FIELD_INVENTORY m_inventory;
 
     private void Awake()
     {
@@ -59,6 +61,10 @@ public class LiuPartPickupController : MonoBehaviour
             return;
         }
 
+        if (m_inventory != null && (keyboard.tabKey.wasPressedThisFrame
+            || CODEX_FIELD_PLAYER.PressSwapButton(Gamepad.current)))
+            m_inventory.SwapItems();
+
         Part nearestPart = null;
         float nearestDistance = float.MaxValue;
 
@@ -99,7 +105,8 @@ public class LiuPartPickupController : MonoBehaviour
             return;
         }
 
-        // テスト取得：スロットへの格納は後で接続する。
+        if (m_navigation != null && m_inventory != null)
+            m_inventory.TryCollect(m_navigation.GetItemId(nearestPart.Data));
         Debug.Log(
             $"[LiuPartPickupController] {player.name} が "
             + $"「{nearestPart.Data.partName}」をテスト取得しました。");
