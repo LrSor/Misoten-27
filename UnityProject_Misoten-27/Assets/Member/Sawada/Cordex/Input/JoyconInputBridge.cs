@@ -26,6 +26,8 @@ public sealed class JoyconInputBridge : MonoBehaviour
     internal void PrepareTestPad()
     {
         m_joyconIndex = 0;
+        m_sprintButton = Joycon.Button.SL;
+        m_swapButton = Joycon.Button.SR;
         m_virtualPad ??= InputSystem.AddDevice<Gamepad>("JoyconVirtualGamepad");
     }
     private bool m_previousAutoSwitch;
@@ -121,6 +123,9 @@ public sealed class JoyconInputBridge : MonoBehaviour
             state = state.WithButton(GamepadButton.South, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_LEFT : Joycon.Button.DPAD_RIGHT));
             state = state.WithButton(GamepadButton.West, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_UP : Joycon.Button.DPAD_DOWN));
             state = state.WithButton(GamepadButton.East, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_DOWN : Joycon.Button.DPAD_UP));
+            // 横持ちでは L/R と ZL/ZR を、SL・SR と独立した入力として渡す。
+            state.leftTrigger = source.GetButton(Joycon.Button.SHOULDER_1) ? 1f : 0f;
+            state.rightTrigger = source.GetButton(Joycon.Button.SHOULDER_2) ? 1f : 0f;
         }
 
         state = state.WithButton(GamepadButton.LeftShoulder, source.GetButton(sprintButton));
