@@ -14478,7 +14478,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: feea5df0c5d564f439576929ee054fa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameTimeManager
-  m_time: 60
+  m_time: 120
 --- !u!4 &1931203070
 Transform:
   m_ObjectHideFlags: 0
@@ -17001,6 +17001,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6472595906105105535, guid: 5061cdcb49bfb9c43bb78e03c1788e87, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9141507949846744316, guid: 5061cdcb49bfb9c43bb78e03c1788e87, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

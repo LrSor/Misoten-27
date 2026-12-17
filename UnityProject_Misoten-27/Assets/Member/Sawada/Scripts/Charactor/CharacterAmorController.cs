@@ -7,6 +7,9 @@ public class CharacterAmorController : MonoBehaviour
     private Transform m_temporaryOutfit;
     private BaseArmorSO m_currentArmorSO;
 
+    // 同じ装備を再適用した場合も、反映が完了するたびに通知する。
+    public event System.Action ArmorApplied;
+
     // プレイヤーへ反映
     public BaseArmorSO FitArmor(BaseArmorSO armorSO)
     {
@@ -28,6 +31,7 @@ public class CharacterAmorController : MonoBehaviour
                 Instantiate(armorSO.m_KARI_icon, m_parent);
         }
 
+        ArmorApplied?.Invoke();
         return oldArmorSO;
     }
 
