@@ -66,7 +66,7 @@ public class MINIGAME_RUMBLE
     // このミニゲームを、この PC のプレイヤーが遊んでいるか
     static NetworkTestSession s_session;
 
-    static bool IsLocalPlayer(MiniGame game)
+    public static bool IsLocalPlayer(MiniGame game)
     {
         if (s_session == null)
         {

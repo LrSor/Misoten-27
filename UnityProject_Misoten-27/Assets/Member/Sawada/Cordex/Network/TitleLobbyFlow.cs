@@ -302,6 +302,27 @@ namespace Sawada.Cordex
         {
             if (!Application.CanStreamedLevelBeLoaded(scene)) { Fail("Scene is missing from the build: " + scene); return; }
             sceneLoad = SceneManager.LoadSceneAsync(scene);
+            // 鈴木追加：トランジションが画面を覆いきるまで、新しいシーンを有効にしない
+            //（有効にする瞬間に画面が固まるので、それをトランジションのロゴの裏に隠すため）
+            if (SuzukiActivationGate != null && sceneLoad != null)
+            {
+                sceneLoad.allowSceneActivation = false;
+                StartCoroutine(SuzukiActivateWhenReady(sceneLoad, scene));
+            }
+        }
+
+        // 鈴木追加：シーンを有効にしてよいか（null なら、すぐ有効にする）。最長 3 秒で必ず有効にする
+        public static Func<string, bool> SuzukiActivationGate;
+
+        System.Collections.IEnumerator SuzukiActivateWhenReady(AsyncOperation operation, string scene)
+        {
+            float start = Time.realtimeSinceStartup;
+            while (operation != null && !operation.allowSceneActivation)
+            {
+                if (SuzukiActivationGate == null || SuzukiActivationGate(scene) || Time.realtimeSinceStartup - start > 3f)
+                    operation.allowSceneActivation = true;
+                else yield return null;
+            }
         }
 
         void Update()

@@ -1184,7 +1184,7 @@ MonoBehaviour:
   m_countNum: 3
   m_score: {fileID: 8059264090610750222}
   m_gameOver: {fileID: 6943300871587275137}
-  m_baseArmor: {fileID: 0}
+  m_baseArmor: {fileID: 11400000, guid: f3a61627d89a7de48974d51e51f239c8, type: 2}
 --- !u!114 &8616699651950371447
 MonoBehaviour:
   m_ObjectHideFlags: 0

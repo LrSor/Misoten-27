@@ -41,6 +41,18 @@ public class GRAFFITI_GAME : MiniGame
     [SerializeField]
     private int m_swingsPerStage = 12;
 
+    [Header("カーリング選手の運動データ（対応する部品）を持っているとき")]
+    [Tooltip("1 段階汚れを落とすのに必要な回数を何倍にするか（掃除完了までに必要な振る回数が減る）")]
+    [SerializeField]
+    private float m_armorSwingsRate = 0.65f;
+
+    private bool m_armored;
+
+    int SwingsPerStage
+    {
+        get { return Mathf.Max(1, m_armored ? Mathf.RoundToInt(m_swingsPerStage * m_armorSwingsRate) : m_swingsPerStage); }
+    }
+
     [Tooltip("制限時間（秒）。0 なら制限なし。時間切れはゲームオーバー")]
     [SerializeField]
     private float m_timeLimit = 0f;
@@ -98,6 +110,18 @@ public class GRAFFITI_GAME : MiniGame
     [SerializeField]
     private GRAFFITI_MOP m_mop;
 
+    [Tooltip("効果音")]
+    [SerializeField]
+    private GRAFFITI_SOUND m_sound;
+
+    private int m_soundSwings;
+
+    // この PC で音を聞かせるか（通信中は、自分のプレイヤーが遊んでいるときだけ）
+    bool CanHear
+    {
+        get { return !IsNetworkControlled || MINIGAME_RUMBLE.IsLocalPlayer(this); }
+    }
+
     [Tooltip("状態を Client へ送るための見えない物（SHAKE_INPUT の子）")]
     [SerializeField]
     private Transform m_networkState;
@@ -117,7 +141,7 @@ public class GRAFFITI_GAME : MiniGame
 
     int GoalPoints
     {
-        get { return Mathf.Max(1, m_stageCount) * Mathf.Max(1, m_swingsPerStage); }
+        get { return Mathf.Max(1, m_stageCount) * SwingsPerStage; }
     }
 
     protected override void Start()
@@ -135,6 +159,18 @@ public class GRAFFITI_GAME : MiniGame
         base.UpdateMiniGame();
 
         UpdateGame();
+
+        // 効果音（振った・速く振っている）
+        if (m_sound != null && m_input != null)
+        {
+            if (m_input.SwingCount != m_soundSwings)
+            {
+                m_soundSwings = m_input.SwingCount;
+                if (!m_isCleared) m_sound.PlaySwing();
+            }
+
+            m_sound.UpdateLevel((int)m_input.Level, m_isCleared || m_input.IsIdle);
+        }
 
         // 通信中の Host：状態を Client へ送る
         if (IsNetworkControlled && IsNetworkAuthority)
@@ -176,7 +212,7 @@ public class GRAFFITI_GAME : MiniGame
         m_points = Mathf.Min(m_points, GoalPoints);
 
         // 決まった回数ごとに 1 段階きれいにする
-        int stage = Mathf.Min(m_stageCount, Mathf.FloorToInt(m_points / Mathf.Max(1, m_swingsPerStage)));
+        int stage = Mathf.Min(m_stageCount, Mathf.FloorToInt(m_points / SwingsPerStage));
 
         if (stage != m_stage)
         {
@@ -213,6 +249,9 @@ public class GRAFFITI_GAME : MiniGame
 
     public override void Activate()
     {
+        // 対応する部品（カーリング選手の運動データ）を持っているか
+        m_armored = MINIGAME_ARMOR.Check(this);
+
         ResetGame();
 
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)
@@ -223,6 +262,9 @@ public class GRAFFITI_GAME : MiniGame
 
         SetUiActive(true);
         UpdateCleanText();
+
+        m_soundSwings = m_input != null ? m_input.SwingCount : 0;
+        if (m_sound != null) m_sound.Begin(CanHear);
 
         if (IsNetworkControlled && IsNetworkAuthority)
         {
@@ -237,6 +279,8 @@ public class GRAFFITI_GAME : MiniGame
 
         // 壁は結果画面のあいだ、きれいなまま見せておき、次に遊ぶときに戻す
         SetUiActive(false);
+
+        if (m_sound != null) m_sound.End();
 
         if (IsNetworkControlled && IsNetworkAuthority)
         {
@@ -257,6 +301,7 @@ public class GRAFFITI_GAME : MiniGame
         m_net[4] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.IsIdle);
         m_net[5] = m_input != null ? m_input.SwingCount % 1000 : 0;
         m_net[6] = MINIGAME_NET_STATE.Bool(m_isCleared);
+        m_net[7] = MINIGAME_NET_STATE.Bool(m_armored);
 
         MINIGAME_NET_STATE.Write(m_networkState, isActive, m_net);
     }
@@ -286,6 +331,12 @@ public class GRAFFITI_GAME : MiniGame
 
             if (m_effects != null) m_effects.SetViewActive(isActive);
             if (m_mop != null) m_mop.SetViewActive(isActive);
+
+            if (m_sound != null)
+            {
+                if (isActive) m_sound.Begin(CanHear);
+                else m_sound.End();
+            }
         }
 
         if (!isActive)
@@ -299,6 +350,7 @@ public class GRAFFITI_GAME : MiniGame
         bool idle = MINIGAME_NET_STATE.ToBool(m_net[4]);
         int swings = Mathf.RoundToInt(m_net[5]);
         bool cleared = MINIGAME_NET_STATE.ToBool(m_net[6]);
+        m_armored = MINIGAME_NET_STATE.ToBool(m_net[7]);
 
         // 汚れが 1 段階落ちた（壁・ズーム・キラキラ）
         if (stage != m_stage)
@@ -313,12 +365,15 @@ public class GRAFFITI_GAME : MiniGame
             m_viewSwings = swings;
 
             if (m_mop != null) m_mop.Swing();
+            if (m_sound != null && !cleared) m_sound.PlaySwing();
         }
 
         if (m_effects != null)
         {
             m_effects.ApplyState(level, m_net[3], idle);
         }
+
+        if (m_sound != null) m_sound.UpdateLevel(level, idle || cleared);
 
         if (cleared)
         {
@@ -337,6 +392,13 @@ public class GRAFFITI_GAME : MiniGame
 
     void OnStageChanged()
     {
+        // 効果音：汚れが 1 段階落ちた／全部きれいになった
+        if (m_sound != null)
+        {
+            if (m_stage >= m_stageCount) m_sound.PlayShine();
+            else if (m_stage > 0) m_sound.PlaySplash();
+        }
+
         if (m_wall != null)
         {
             m_wall.SetCleanRate((float)m_stage / Mathf.Max(1, m_stageCount));

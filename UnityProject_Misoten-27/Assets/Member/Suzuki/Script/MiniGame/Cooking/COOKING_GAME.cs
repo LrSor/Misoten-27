@@ -55,6 +55,15 @@ public class COOKING_GAME : MiniGame
     [SerializeField]
     private int m_penaltyPerSecond = 120;
 
+    [Header("武士の運動データ（対応する部品）を持っているとき")]
+    [Tooltip("Joy-Con の角度補正：「まっすぐ」とみなす境目を何倍にするか（小さいほど、多少斜めでもまっすぐ扱い）")]
+    [SerializeField]
+    private float m_armorStraightRate = 0.5f;
+
+    [Tooltip("速度制限の緩和：連続で振ったときに数える最短の間隔を何倍にするか（小さいほど、速く振っても全部数える）")]
+    [SerializeField]
+    private float m_armorIntervalRate = 0.6f;
+
     [Header("表示")]
     [Tooltip("あと何回で終わるかを出す文字（空欄でもよい）")]
     [SerializeField]
@@ -183,6 +192,14 @@ public class COOKING_GAME : MiniGame
 
     public override void Activate()
     {
+        // 対応する部品（武士の運動データ）を持っているか → 角度補正・速度制限の緩和
+        bool armored = MINIGAME_ARMOR.Check(this);
+
+        if (m_input != null)
+        {
+            m_input.SetAssist(armored ? m_armorStraightRate : 1f, armored ? m_armorIntervalRate : 1f);
+        }
+
         ResetGame();
 
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)

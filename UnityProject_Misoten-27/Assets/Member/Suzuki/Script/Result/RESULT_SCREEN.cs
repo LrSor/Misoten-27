@@ -745,7 +745,13 @@ public class RESULT_SCREEN : MonoBehaviour
         // 通信中：澤田さんの流れでタイトル（待機画面）へ戻る
         if (TitleLobbyFlow.Current != null && TitleLobbyFlow.Current.IsInRoom)
         {
-            TitleLobbyFlow.Current.ReturnFromResult();
+            // タイル演出で画面を覆ってから戻る（トランジションが無ければ、そのまま戻る）
+            TitleLobbyFlow flow = TitleLobbyFlow.Current;
+
+            if (!NETWORK_TRANSITION.CoverThen(() => flow.ReturnFromResult()))
+            {
+                flow.ReturnFromResult();
+            }
             return;
         }
 

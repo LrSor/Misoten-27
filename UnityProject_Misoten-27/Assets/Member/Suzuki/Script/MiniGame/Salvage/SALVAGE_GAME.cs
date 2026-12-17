@@ -45,6 +45,43 @@ public class SALVAGE_GAME : MiniGame
     [SerializeField]
     private MINIGAME_CAMERA m_camera;
 
+    [Tooltip("BGM と SE")]
+    [SerializeField]
+    private SALVAGE_SOUND m_sound;
+
+    [Tooltip("釣り人（遊んでいる人のキャラにする）")]
+    [SerializeField]
+    private SALVAGE_ANGLER m_angler;
+
+    static readonly System.Reflection.FieldInfo s_playerObjectField =
+        typeof(MiniGameSystem).GetField("m_playerObject",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+    // 遊んでいる人が今着ている装備（分からなければ null）
+    BaseArmorSO GetPlayerArmor()
+    {
+        if (IsNetworkControlled)
+        {
+            var session = FindFirstObjectByType<Sawada.Cordex.NetworkTestSession>();
+            return session != null && session.SuzukiTryGetMiniGamePlayerArmor(this, out BaseArmorSO armor) ? armor : null;
+        }
+
+        // 通信なし：高橋さんの MiniGameSystem が持っている「遊んでいるプレイヤー」
+        MiniGameSystem system = GetComponent<MiniGameSystem>();
+        GameObject player = system != null && s_playerObjectField != null
+            ? s_playerObjectField.GetValue(system) as GameObject
+            : null;
+        Inventory inventory = player != null ? player.GetComponentInChildren<Inventory>(true) : null;
+
+        return inventory != null ? inventory.GetCurrentArmor() : null;
+    }
+
+    // この PC で音を聞かせるか（通信中は、自分のプレイヤーが遊んでいるときだけ）
+    bool CanHear
+    {
+        get { return !IsNetworkControlled || MINIGAME_RUMBLE.IsLocalPlayer(this); }
+    }
+
     [Header("時間とチャンス")]
     [Tooltip("制限時間（秒）。巻いている間は止まる")]
     [SerializeField]
@@ -61,6 +98,27 @@ public class SALVAGE_GAME : MiniGame
     [Tooltip("チャンスの長さ（秒）。この間に回し始めないと逃す")]
     [SerializeField]
     private float m_chanceTime = 1.5f;
+
+    [Header("釣り師の運動データ（対応する部品）を持っているとき")]
+    [Tooltip("落とし物を逃すまでの時間（チャンスの時間）を何倍にするか")]
+    [SerializeField]
+    private float m_armorChanceTimeRate = 1.6f;
+
+    [Tooltip("釣り上げるまでに必要な回す数を何倍にするか")]
+    [SerializeField]
+    private float m_armorReelTurnsRate = 0.65f;
+
+    private bool m_armored;
+
+    float ChanceTime
+    {
+        get { return m_armored ? m_chanceTime * m_armorChanceTimeRate : m_chanceTime; }
+    }
+
+    float ReelTurns
+    {
+        get { return Mathf.Max(0.5f, m_armored ? m_reelTurns * m_armorReelTurnsRate : m_reelTurns); }
+    }
 
     [Tooltip("投げてから、うきが着くまでの時間（秒）")]
     [SerializeField]
@@ -119,7 +177,7 @@ public class SALVAGE_GAME : MiniGame
     [Header("スコア")]
     [Tooltip("何回目のチャンスで釣れたかの点数（1 回目、2 回目、3 回目…）")]
     [SerializeField]
-    private int[] m_chanceScores = { 3000, 2100, 1350 };
+    private int[] m_chanceScores = { 3000, 1900, 900 };
 
     [Tooltip("この秒数以内に巻き終わったら減点なし")]
     [SerializeField]
@@ -199,6 +257,12 @@ public class SALVAGE_GAME : MiniGame
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)
         base.Activate();
 
+        // 対応する部品（釣り師の運動データ）を持っているか
+        m_armored = MINIGAME_ARMOR.Check(this);
+
+        // 釣り人を、遊んでいる人のキャラにする
+        if (m_angler != null) m_angler.Show(GetPlayerArmor());
+
         m_timeLeft = m_timeLimit;
         m_chancesLeft = Mathf.Max(1, m_chanceCount);
         m_chanceIndex = 0;
@@ -211,6 +275,9 @@ public class SALVAGE_GAME : MiniGame
         }
 
         SetUiActive(true);
+
+        if (m_sound != null) m_sound.Begin(CanHear);
+
         StartCast();
 
         // 通信中の Host：状態を Client へ送る
@@ -226,6 +293,9 @@ public class SALVAGE_GAME : MiniGame
         base.Deactivate();
 
         SetUiActive(false);
+
+        if (m_sound != null) m_sound.End();
+        if (m_angler != null) m_angler.Hide();
 
         if (m_camera != null)
         {
@@ -254,6 +324,7 @@ public class SALVAGE_GAME : MiniGame
         m_net[4] = Mathf.Clamp01(m_weakTime / Mathf.Max(0.1f, m_breakTime));
         m_net[5] = MINIGAME_NET_STATE.Bool(m_input == null || m_input.TurnRate < m_weakRate);
         m_net[6] = m_input != null ? m_input.Speed01 : 0f;
+        m_net[10] = MINIGAME_NET_STATE.Bool(m_armored);
 
         // 振動の合図（回数・強さ・長さ）
         if (m_input != null)
@@ -295,10 +366,16 @@ public class SALVAGE_GAME : MiniGame
                 }
 
                 SetUiActive(true);
+
+                if (m_sound != null) m_sound.Begin(CanHear);
+                if (m_angler != null) m_angler.Show(GetPlayerArmor());
             }
             else
             {
                 SetUiActive(false);
+
+                if (m_sound != null) m_sound.End();
+                if (m_angler != null) m_angler.Hide();
 
                 if (m_camera != null)
                 {
@@ -321,6 +398,7 @@ public class SALVAGE_GAME : MiniGame
         m_weakTime = tension * Mathf.Max(0.1f, m_breakTime);
         m_viewSlow = MINIGAME_NET_STATE.ToBool(m_net[5]);
         float speed = m_net[6];
+        m_armored = MINIGAME_NET_STATE.ToBool(m_net[10]);
 
         // 振動の合図が届いたら、この PC の Joy-Con を震わせる
         m_viewRumble.UpdateClient(this, m_net[7], m_net[8], m_net[9]);
@@ -346,6 +424,8 @@ public class SALVAGE_GAME : MiniGame
             }
         }
 
+        if (m_sound != null) m_sound.UpdateReel(state == STATE.REEL, speed, tension);
+
         UpdateUi(Time.deltaTime);
     }
 
@@ -362,18 +442,29 @@ public class SALVAGE_GAME : MiniGame
 
             case STATE.WAIT:
                 if (previous == STATE.CHANCE) ShowCenterText("逃げられた…", 1f);
+                if (m_sound != null)
+                {
+                    if (previous == STATE.CAST) m_sound.PlayCastLand();
+                    else if (previous == STATE.CHANCE) m_sound.PlayLost();
+                }
                 if (m_tackle != null) m_tackle.Float();
                 SetZoom(m_normalFov, 0f);
                 break;
 
             case STATE.CHANCE:
                 if (m_tackle != null) m_tackle.Bite();
+                if (m_sound != null) m_sound.PlayBite();
                 SetZoom(m_chanceFov, 0f);
-                ShowCenterText("！", m_chanceTime);
+                ShowCenterText("！", ChanceTime);
                 break;
 
             case STATE.REEL:
-                if (m_tackle != null) m_tackle.Hook();
+                if (m_tackle != null)
+                {
+                    // Host と同じ釣れる物にする（のこりチャンスから、何回目のチャンスかが分かる）
+                    m_tackle.SetItemIndex(Mathf.Max(0, m_chanceCount - m_chancesLeft - 1));
+                    m_tackle.Hook();
+                }
                 if (m_camera != null) m_camera.Impulse(0.08f);
                 SetZoom(m_reelFov, m_reelShake.x);
                 ShowCenterText("ヒット！", 1f);
@@ -390,6 +481,7 @@ public class SALVAGE_GAME : MiniGame
 
             case STATE.LOST:
                 if (m_tackle != null) m_tackle.Snap();
+                if (m_sound != null) m_sound.PlayLost();
                 if (m_camera != null) m_camera.Impulse(0.1f);
                 SetZoom(m_normalFov, 0f);
                 SetPrompt(false);
@@ -476,6 +568,13 @@ public class SALVAGE_GAME : MiniGame
                 break;
         }
 
+        // 巻いている間の音（リール・ピンチ警告）
+        if (m_sound != null)
+        {
+            float tension = Mathf.Clamp01(m_weakTime / Mathf.Max(0.1f, m_breakTime));
+            m_sound.UpdateReel(m_state == STATE.REEL, m_input != null ? m_input.Speed01 : 0f, tension);
+        }
+
         UpdateUi(deltaTime);
 
         // 通信中の Host：状態を Client へ送る
@@ -505,6 +604,9 @@ public class SALVAGE_GAME : MiniGame
 
     void StartWait()
     {
+        // 投げたうきが海に着いた
+        if (m_state == STATE.CAST && m_sound != null) m_sound.PlayCastLand();
+
         m_state = STATE.WAIT;
         m_stateTimer = Random.Range(m_waitRange.x, Mathf.Max(m_waitRange.x, m_waitRange.y));
 
@@ -525,7 +627,7 @@ public class SALVAGE_GAME : MiniGame
         }
 
         m_state = STATE.CHANCE;
-        m_stateTimer = m_chanceTime;
+        m_stateTimer = ChanceTime;
         m_chanceIndex = m_chanceCount - m_chancesLeft;
         m_chancesLeft--;
         m_hookTurnsNow = 0f;
@@ -537,13 +639,15 @@ public class SALVAGE_GAME : MiniGame
             m_tackle.Bite();
         }
 
+        if (m_sound != null) m_sound.PlayBite();
+
         if (m_input != null)
         {
-            m_input.Rumble(m_chanceRumble, m_chanceTime);
+            m_input.Rumble(m_chanceRumble, ChanceTime);
         }
 
         SetZoom(m_chanceFov, 0f);
-        ShowCenterText("！", m_chanceTime);
+        ShowCenterText("！", ChanceTime);
     }
 
     void UpdateChance(float deltaTime)
@@ -568,6 +672,7 @@ public class SALVAGE_GAME : MiniGame
             if (m_chancesLeft > 0)
             {
                 ShowCenterText("逃げられた…", 1f);
+                if (m_sound != null) m_sound.PlayLost();
                 StartWait();
             }
             else
@@ -586,6 +691,8 @@ public class SALVAGE_GAME : MiniGame
 
         if (m_tackle != null)
         {
+            // 何回目のチャンスかで、釣れる物が変わる（1 回目：宝箱 → 2 回目：バッグ → 3 回目：魚）
+            m_tackle.SetItemIndex(m_chanceIndex);
             m_tackle.Hook();
         }
 
@@ -605,7 +712,7 @@ public class SALVAGE_GAME : MiniGame
 
         if (m_input != null)
         {
-            m_reelProgress += m_input.ConsumeTurns() / Mathf.Max(0.1f, m_reelTurns);
+            m_reelProgress += m_input.ConsumeTurns() / ReelTurns;
         }
 
         // 弱いと引っぱられる。しっかり回すと戻る
@@ -682,6 +789,8 @@ public class SALVAGE_GAME : MiniGame
         {
             m_tackle.Snap();
         }
+
+        if (m_sound != null) m_sound.PlayLost();
 
         if (m_camera != null)
         {
@@ -814,7 +923,7 @@ public class SALVAGE_GAME : MiniGame
 
         if (m_progressText != null)
         {
-            float rest = Mathf.Max(0f, (1f - m_reelProgress) * m_reelTurns);
+            float rest = Mathf.Max(0f, (1f - m_reelProgress) * ReelTurns);
             m_progressText.text = "あと " + Mathf.CeilToInt(rest) + " 回転";
         }
 
