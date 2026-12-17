@@ -1,3 +1,4 @@
+using UnityEditor.Rendering;
 using UnityEngine;
 
 [RequireComponent(typeof(LineRenderer))]
@@ -34,7 +35,8 @@ public class WaterSpline : MiniGameObject
 
     private AudioSource m_audioSource;
 
-
+    [Header("水流パーティクル")]
+    [SerializeField] ParticleSystem m_particle;
     private void Start()
     {
         m_lineRenderer = GetComponent<LineRenderer>();
@@ -43,6 +45,8 @@ public class WaterSpline : MiniGameObject
         m_audioSource = GetComponent<AudioSource>();
 
         m_lineRenderer.enabled = false;
+
+        //m_particle.Stop();
     }
 
     //オブジェクト初期化関数
@@ -53,7 +57,7 @@ public class WaterSpline : MiniGameObject
         //m_lineRenderer = GetComponent<LineRenderer>();
         //m_lineRenderer.positionCount = m_segmentCount;
 
-        m_lineRenderer.enabled = true;
+        //m_lineRenderer.enabled = true;
 
         if (m_miniGame.GetIsArmored())
         {
@@ -66,6 +70,8 @@ public class WaterSpline : MiniGameObject
             m_lineRenderer.endWidth = m_defaultWidthEnd;
         }
 
+        m_particle.Play();
+
         m_audioSource.Play();
     }
 
@@ -76,6 +82,8 @@ public class WaterSpline : MiniGameObject
 
         //gameObject.GetComponent<Renderer>().enabled = false;
         m_lineRenderer.enabled = false;
+
+        m_particle.Stop();
     }
 
     //オブジェクト更新関数
@@ -148,5 +156,32 @@ public class WaterSpline : MiniGameObject
 
         m_lineRenderer.enabled= false;
         m_audioSource.Stop();
+    }
+
+    /// <summary>
+    /// ライン上の座標を取得
+    /// t = 0～1
+    /// </summary>
+    public Vector3 GetPositionOnLine(float t)
+    {
+        if (m_lineRenderer.positionCount <= 1)
+            return transform.position;
+
+        int segmentCount = m_lineRenderer.positionCount - 1;
+
+        float scaledT = t * segmentCount;
+
+        int segmentIndex =
+            Mathf.Clamp(Mathf.FloorToInt(scaledT), 0, segmentCount - 1);
+
+        float localT = scaledT - segmentIndex;
+
+        Vector3 p0 =
+            m_lineRenderer.GetPosition(segmentIndex);
+
+        Vector3 p1 =
+            m_lineRenderer.GetPosition(segmentIndex + 1);
+
+        return Vector3.Lerp(p0, p1, localT);
     }
 }
