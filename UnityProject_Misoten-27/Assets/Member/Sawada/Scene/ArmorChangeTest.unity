@@ -1321,9 +1321,17 @@ PrefabInstance:
       propertyPath: 'm_Bones.Array.data[52]'
       value: 
       objectReference: {fileID: 1958921315}
+    - target: {fileID: 5313289251638495125, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5593389235439069695, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
       propertyPath: m_Enabled
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5648974687316216950, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6244558358887802852, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
       propertyPath: m_Layer
@@ -1337,9 +1345,21 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6584948033337257973, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7045605198939495463, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7058822787508079495, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7535327440610107718, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7548941956500292117, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
       propertyPath: m_IsActive
