@@ -42,6 +42,10 @@ public class FlowerBed : MiniGameObject
     [Header("警告SE")]
     [SerializeField] AudioClip m_warningSE;
 
+    [Header("花が咲く際のパーティクル")]
+    [SerializeField] ParticleSystem m_bloomPS;
+    [Header("花が枯れる際のパーティクル")]
+    [SerializeField] ParticleSystem m_witherPS;
 
     private void Start()
     {
@@ -116,6 +120,9 @@ public class FlowerBed : MiniGameObject
 
                 //SE再生
                 m_audioSource.PlayOneShot(m_witherSE);
+                //パーティクル再生
+                Instantiate(m_witherPS,transform.position, Quaternion.identity);
+                //m_witherPS.Play();
             }
 
             return;
@@ -169,6 +176,9 @@ public class FlowerBed : MiniGameObject
 
             //SE再生
             m_audioSource.PlayOneShot(m_bloomSE);
+            //パーティクル再生
+
+            Instantiate(m_bloomPS, transform.position - new Vector3(0,0,-5), Quaternion.Euler(-90f, 0f, 0f));
         }
     }
 
