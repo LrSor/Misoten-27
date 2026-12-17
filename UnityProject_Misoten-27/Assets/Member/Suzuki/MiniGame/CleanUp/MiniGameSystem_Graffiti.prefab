@@ -1894,6 +1894,7 @@ MonoBehaviour:
   m_camera: {fileID: 1251193669416955294}
   m_stageCount: 4
   m_swingsPerStage: 12
+  m_armorSwingsRate: 0.65
   m_timeLimit: 0
   m_finishWaitTime: 1.5
   m_fovByStage:
@@ -1914,6 +1915,27 @@ MonoBehaviour:
   m_mop: {fileID: 6596275235079061576}
   m_sound: {fileID: 7340000000000000001}
   m_networkState: {fileID: 7310000000000000002}
+--- !u!114 &7340000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3892643329719974912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be7ca579be214a84ab67d2409c73caf4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GRAFFITI_SOUND
+  m_scrub: {fileID: 8300000, guid: 65e369eb622aebc4fa5158931314d756, type: 3}
+  m_scrubVolume: 0.8
+  m_scrubInterval: 0.12
+  m_scrubFast: {fileID: 8300000, guid: 65924cdacc26aaf4a82c26dfc5f07423, type: 3}
+  m_scrubFastVolume: 0.8
+  m_splash: {fileID: 8300000, guid: 43ba5f754f7db8548923bbb72e4e21b8, type: 3}
+  m_splashVolume: 0.8
+  m_shine: {fileID: 8300000, guid: a60d4d783d51bdb4f981887cc32648ef, type: 3}
+  m_shineVolume: 1
 --- !u!1 &3981018619218736418
 GameObject:
   m_ObjectHideFlags: 0
@@ -6090,24 +6112,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b7e4d2c9a8f4e6b8c0d1e2f3a4b5c6d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SPARKLE_PARTICLE
---- !u!114 &7340000000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3892643329719974912}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: be7ca579be214a84ab67d2409c73caf4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GRAFFITI_SOUND
-  m_scrub: {fileID: 8300000, guid: 65e369eb622aebc4fa5158931314d756, type: 3}
-  m_scrubVolume: 0.8
-  m_scrubInterval: 0.12
-  m_scrubFast: {fileID: 8300000, guid: 65924cdacc26aaf4a82c26dfc5f07423, type: 3}
-  m_scrubFastVolume: 0.8
-  m_splash: {fileID: 8300000, guid: 43ba5f754f7db8548923bbb72e4e21b8, type: 3}
-  m_splashVolume: 0.8
-  m_shine: {fileID: 8300000, guid: a60d4d783d51bdb4f981887cc32648ef, type: 3}
-  m_shineVolume: 1
