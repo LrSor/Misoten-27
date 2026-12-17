@@ -3,7 +3,17 @@ guid: 97a7b4760b430054fb484e5a00138e2b
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Angler_Gear
+    second: {fileID: 2100000, guid: b3dbebfae9b9a184d94999b4e818588e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Patissier_Cotton_V2
+    second: {fileID: 2100000, guid: e5f67b55e9e9c2647b7e51aa382c5fd5, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

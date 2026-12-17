@@ -3,7 +3,17 @@ guid: 2aa8dc27a4b31af41bda8cfded1b3994
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Patisserie_Atlas
+    second: {fileID: 2100000, guid: c99dadee43e69d148b63db02b96b8d26, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Patissier_Cotton_V2
+    second: {fileID: 2100000, guid: e5f67b55e9e9c2647b7e51aa382c5fd5, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

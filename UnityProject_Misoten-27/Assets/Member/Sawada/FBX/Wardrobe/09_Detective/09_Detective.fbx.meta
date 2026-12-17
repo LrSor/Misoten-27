@@ -3,7 +3,12 @@ guid: ef272a63bc30f9d49a29b6252dd61ebe
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Detective_Kit
+    second: {fileID: 2100000, guid: 3e6aa401d8495fc4dbee1c1f2b6cf0f6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,12 @@ guid: f125b957bcb14a24fbaefb44a35f7342
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Curling_Kit
+    second: {fileID: 2100000, guid: 3ccbb6b3723b29d4ca2a7ceec141202c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
