@@ -125,6 +125,12 @@ public class TITLE_SCREEN : MonoBehaviour
     private bool m_isStarting;
     private float m_copiedTimer;
 
+
+
+    // 澤田追加
+    [SerializeField] LIU_TILE_TRANSITION m_tileTransition;
+
+
     void Awake()
     {
         if (m_networkPlayers == null)
@@ -253,7 +259,8 @@ public class TITLE_SCREEN : MonoBehaviour
 
         PlaySe(m_startSe);
 
-        GAME_SCENE_LOADER.Load(m_gameSceneName);
+        //GAME_SCENE_LOADER.Load(m_gameSceneName); 澤田
+        m_tileTransition.LoadScene(m_gameSceneName);
     }
 
     //==================================================
