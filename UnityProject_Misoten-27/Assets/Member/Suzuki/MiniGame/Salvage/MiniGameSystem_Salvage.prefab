@@ -307,6 +307,7 @@ GameObject:
   - component: {fileID: 4158466756397663255}
   - component: {fileID: 2076626640675121099}
   - component: {fileID: 8616699651950371447}
+  - component: {fileID: 7330000000000000001}
   m_Layer: 0
   m_Name: MiniGameSystem_Salvage
   m_TagString: Untagged
@@ -356,6 +357,7 @@ MonoBehaviour:
   m_countNum: 3
   m_score: {fileID: 8059264090610750222}
   m_gameOver: {fileID: 7135649707054520846}
+  m_baseArmor: {fileID: 11400000, guid: f2eaccc63cc10a142a8551a71c1972fa, type: 2}
 --- !u!114 &8616699651950371447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -373,6 +375,8 @@ MonoBehaviour:
   m_input: {fileID: 1249143703223243517}
   m_tackle: {fileID: 7978967707385750123}
   m_camera: {fileID: 5503664133434137804}
+  m_sound: {fileID: 7330000000000000001}
+  m_angler: {fileID: 7360000000000000001}
   m_timeLimit: 30
   m_chanceCount: 3
   m_waitRange: {x: 2.5, y: 5}
@@ -392,8 +396,8 @@ MonoBehaviour:
   m_chanceRumble: 0.8
   m_chanceScores:
   - 3000
-  - 2100
-  - 1350
+  - 1900
+  - 900
   m_bestReelTime: 6
   m_penaltyPerSecond: 120
   m_minScore: 300
@@ -572,6 +576,7 @@ GameObject:
   - component: {fileID: 491286930152871075}
   - component: {fileID: 555028035100821503}
   - component: {fileID: 8550999189650215263}
+  - component: {fileID: 7350000000000000001}
   m_Layer: 0
   m_Name: Sea
   m_TagString: Untagged
@@ -1046,6 +1051,7 @@ GameObject:
   - component: {fileID: 598581891668636980}
   - component: {fileID: 5739372383572568490}
   - component: {fileID: 7952126971826199231}
+  - component: {fileID: 7360000000000000001}
   m_Layer: 0
   m_Name: Angler
   m_TagString: Untagged
@@ -1775,6 +1781,16 @@ MonoBehaviour:
   m_reelEnd: {fileID: 6048329219055293856}
   m_castHeight: 4
   m_waterHeight: 0
+  m_sea: {fileID: 7350000000000000001}
+  m_rodModel: {fileID: 919132149155446097, guid: c205c48db14f7d14da2f73818aa8ddd6, type: 3}
+  m_rodModelScale: 2.6
+  m_rodModelOffset: {x: 0.177, y: 0, z: 0.044}
+  m_rodModelTip: {x: 0, y: 2.58, z: 0.18}
+  m_itemModels:
+  - {fileID: 919132149155446097, guid: cd38b5c795547a4488ccb16514d85c92, type: 3}
+  - {fileID: 919132149155446097, guid: 6b5656d9d6512fd4bb75c52605e1e567, type: 3}
+  - {fileID: 919132149155446097, guid: a6c54f30cf1906345bec65a29bca20fa, type: 3}
+  m_itemModelSize: 0.9
 --- !u!1 &1935833377765636892
 GameObject:
   m_ObjectHideFlags: 0
@@ -2563,3 +2579,85 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7310000000000000002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7330000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3892643329719974912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9db433cbaed4080a8ad2040396a0034, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SALVAGE_SOUND
+  m_bgm: {fileID: 8300000, guid: e210827e23382de44a7822580c9599e2, type: 3}
+  m_bgmVolume: 0.6
+  m_ambient: {fileID: 8300000, guid: a6f23fe4a24983d498a8f7f9c090d0c9, type: 3}
+  m_ambientVolume: 0.5
+  m_fadeTime: 0.6
+  m_castLand: {fileID: 8300000, guid: 474d6f32689c55a409dbda4a80cc13f5, type: 3}
+  m_castLandVolume: 0.9
+  m_bite: {fileID: 8300000, guid: a3d772a2cbbdee345b2209c30cca064d, type: 3}
+  m_biteVolume: 1
+  m_lost: {fileID: 8300000, guid: 6ad9daf500cc5af4dba3f42d2ef85e65, type: 3}
+  m_lostVolume: 1
+  m_reel: {fileID: 8300000, guid: d17ed288388212b4a871ac3489aa0782, type: 3}
+  m_reelVolume: 0.8
+  m_reelPitch: {x: 0.85, y: 1.25}
+  m_warning: {fileID: 8300000, guid: e3de6a2f187961645ad8dd823534e2f4, type: 3}
+  m_warningVolume: 0.8
+  m_warningTension: 0.55
+--- !u!114 &7350000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5127470348583299831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c0bd8c24b24b329b22d17b24fab748, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SALVAGE_SEA
+  m_center: {x: 0, y: 0, z: 60}
+  m_width: 120
+  m_depth: 122
+  m_resolution: 72
+  m_material: {fileID: 2100000, guid: 6a7b8c9d0e1f42a3b4c5d6e7f8091a31, type: 2}
+  m_waves:
+  - m_direction: -15
+    m_length: 9
+    m_height: 0.16
+    m_speed: 2.2
+  - m_direction: 30
+    m_length: 5
+    m_height: 0.07
+    m_speed: 1.6
+  - m_direction: -60
+    m_length: 2.6
+    m_height: 0.035
+    m_speed: 1.2
+  - m_direction: 80
+    m_length: 1.5
+    m_height: 0.015
+    m_speed: 0.9
+  m_calmNear: 4
+--- !u!114 &7360000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5859781766250460937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474ba2e57c6e48db994e2e4b953d0794, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SALVAGE_ANGLER
+  m_playerModelPrefab: {fileID: 1409513013933610422, guid: 7a1a6cbe747edea4d85d6f44d75fd96b, type: 3}
+  m_modelPath: PlayerBody/Model
+  m_modelScale: 1
+  m_standPosition: {x: -0.4, y: 1.5, z: -1.3}
+  m_yaw: 0
+  m_poseAnimation: {fileID: 0}

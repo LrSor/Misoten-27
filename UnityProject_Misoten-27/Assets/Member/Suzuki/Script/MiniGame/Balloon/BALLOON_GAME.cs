@@ -59,6 +59,28 @@ public class BALLOON_GAME : MiniGame
     [SerializeField]
     private float m_zoneHalfWidth = 0.9f;
 
+    [Header("カウボーイの運動データ（対応する部品）を持っているとき")]
+    [Tooltip("真ん中のキャッチ判定の幅を何倍にするか")]
+    [SerializeField]
+    private float m_armorZoneRate = 1.6f;
+
+    [Tooltip("風船がエリアに入っている間、目印がドクドク大きくなる量")]
+    [SerializeField]
+    private float m_armorMarkerPulse = 0.35f;
+
+    [Tooltip("風船がエリアに入っている間の集中線の強さ（0～1）")]
+    [SerializeField, Range(0f, 1f)]
+    private float m_armorSpeedLines = 0.4f;
+
+    private bool m_armored;
+    private bool m_wasInZone;
+    private Vector3[] m_markerScales;
+
+    float ZoneHalfWidth
+    {
+        get { return m_armored ? m_zoneHalfWidth * m_armorZoneRate : m_zoneHalfWidth; }
+    }
+
     [Tooltip("1 秒にこの回転数以上で回していないと、縄がへたってキャッチできない")]
     [SerializeField]
     private float m_needRate = 1.0f;
@@ -147,7 +169,7 @@ public class BALLOON_GAME : MiniGame
     [SerializeField]
     private Transform m_networkState;
 
-    private readonly float[] m_net = new float[18];
+    private readonly float[] m_net = new float[24];
     private bool m_viewActive;
     private int m_viewState = -1;
     private int m_viewThrowCount;
@@ -172,6 +194,10 @@ public class BALLOON_GAME : MiniGame
     {
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)
         base.Activate();
+
+        // 対応する部品（カウボーイの運動データ）を持っているか
+        m_armored = MINIGAME_ARMOR.Check(this);
+        m_wasInZone = false;
 
         m_state = STATE.PLAY;
         m_timeLeft = m_timeLimit;
@@ -275,6 +301,7 @@ public class BALLOON_GAME : MiniGame
         m_net[12] = MINIGAME_NET_STATE.Bool((isHeld && m_input.TurnRate >= m_needRate) || m_throwWindowTimer > 0f);
         m_net[13] = MINIGAME_NET_STATE.Bool(m_throwWindowTimer > 0f);
         m_net[14] = MINIGAME_NET_STATE.Bool(m_spinEnough);
+        m_net[18] = MINIGAME_NET_STATE.Bool(m_armored);
 
         // 振動の合図（回数・強さ・長さ）
         if (m_input != null)
@@ -356,6 +383,15 @@ public class BALLOON_GAME : MiniGame
         m_viewEnough = MINIGAME_NET_STATE.ToBool(m_net[12]);
         m_throwWindowTimer = MINIGAME_NET_STATE.ToBool(m_net[13]) ? 1f : 0f;
 
+        // 部品の効果（判定の幅が変わるので、目印も置き直す）
+        bool armored = MINIGAME_NET_STATE.ToBool(m_net[18]);
+
+        if (armored != m_armored)
+        {
+            m_armored = armored;
+            PlaceZoneMarkers();
+        }
+
         // 振動の合図が届いたら、この PC の Joy-Con を震わせる
         m_viewRumble.UpdateClient(this, m_net[15], m_net[16], m_net[17]);
 
@@ -424,6 +460,7 @@ public class BALLOON_GAME : MiniGame
         }
 
         UpdateEffects(Time.deltaTime);
+        UpdateArmorEffect();
         UpdateUi(Time.deltaTime);
     }
 
@@ -454,6 +491,7 @@ public class BALLOON_GAME : MiniGame
         }
 
         UpdateEffects(deltaTime);
+        UpdateArmorEffect();
         UpdateUi(deltaTime);
 
         // 通信中の Host：状態を Client へ送る
@@ -615,7 +653,7 @@ public class BALLOON_GAME : MiniGame
             return;
         }
 
-        if (m_flight != null && m_flight.IsInZone(m_zoneHalfWidth))
+        if (m_flight != null && m_flight.IsInZone(ZoneHalfWidth))
         {
             Transform balloon = m_flight.Balloon;
 
@@ -674,6 +712,50 @@ public class BALLOON_GAME : MiniGame
     // 演出・表示
     //==================================================
 
+    // カウボーイの運動データ：風船がエリアに入っている間の演出
+    //   目印がドクドク大きくなる・集中線・入った瞬間に画面が少し揺れる
+    void UpdateArmorEffect()
+    {
+        bool inZone = m_armored &&
+                      m_state == STATE.PLAY &&
+                      m_flight != null &&
+                      m_flight.IsInZone(ZoneHalfWidth);
+
+        if (inZone && !m_wasInZone && m_camera != null)
+        {
+            m_camera.Impulse(0.03f);
+        }
+
+        m_wasInZone = inZone;
+
+        // 目印
+        if (m_zoneMarkers != null)
+        {
+            if (m_markerScales == null || m_markerScales.Length != m_zoneMarkers.Length)
+            {
+                m_markerScales = new Vector3[m_zoneMarkers.Length];
+
+                for (int i = 0; i < m_zoneMarkers.Length; i++)
+                {
+                    m_markerScales[i] = m_zoneMarkers[i] != null ? m_zoneMarkers[i].localScale : Vector3.one;
+                }
+            }
+
+            float pulse = inZone ? 1f + m_armorMarkerPulse * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f)) : 1f;
+
+            for (int i = 0; i < m_zoneMarkers.Length; i++)
+            {
+                if (m_zoneMarkers[i] != null) m_zoneMarkers[i].localScale = m_markerScales[i] * pulse;
+            }
+        }
+
+        // 集中線（キャッチの集中線のほうが強いときはそのまま）
+        if (inZone && m_speedLines != null && m_speedLines.Intensity < m_armorSpeedLines)
+        {
+            m_speedLines.Intensity = m_armorSpeedLines;
+        }
+    }
+
     void UpdateEffects(float deltaTime)
     {
         if (m_speedLines == null)
@@ -726,7 +808,7 @@ public class BALLOON_GAME : MiniGame
         bool isHeld = isClientView ? m_viewHeld : (m_input != null && m_input.IsButtonHeld);
         bool isEnough = isClientView ? m_viewEnough : ((isHeld && m_input.TurnRate >= m_needRate) || m_throwWindowTimer > 0f);
         string button = IsNetworkControlled ? "L" : "ZL";
-        bool isChance = m_flight != null && m_flight.IsInZone(m_zoneHalfWidth);
+        bool isChance = m_flight != null && m_flight.IsInZone(ZoneHalfWidth);
 
         if (m_throwWindowTimer > 0f)
         {
@@ -799,7 +881,7 @@ public class BALLOON_GAME : MiniGame
             }
 
             Vector3 position = m_zoneMarkers[i].localPosition;
-            position.x = (i % 2 == 0 ? -1f : 1f) * m_zoneHalfWidth;
+            position.x = (i % 2 == 0 ? -1f : 1f) * ZoneHalfWidth;
             m_zoneMarkers[i].localPosition = position;
         }
     }

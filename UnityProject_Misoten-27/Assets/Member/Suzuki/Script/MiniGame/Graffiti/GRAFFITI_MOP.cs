@@ -44,6 +44,23 @@ public class GRAFFITI_MOP : MonoBehaviour
     [SerializeField]
     private float m_swishSmoothness = 18f;
 
+    [Header("モデル（空欄なら仮の形のまま）")]
+    [Tooltip("モップのモデル（Mop）。このオブジェクトの子に出して、仮のモップは隠す")]
+    [SerializeField]
+    private GameObject m_model;
+
+    [Tooltip("モデルの位置（モップの頭が来る場所。このオブジェクトから見た位置）")]
+    [SerializeField]
+    private Vector3 m_modelOffset = new Vector3(0f, 1.0f, 0f);
+
+    [Tooltip("柄の傾き（度）。0 で柄がまっすぐ下、90 で柄が手前（カメラ側）に寝る")]
+    [SerializeField]
+    private float m_modelTilt = 53f;
+
+    [Tooltip("モデルの大きさ（モデルは長さ 1m）")]
+    [SerializeField]
+    private float m_modelScale = 1.2f;
+
     private Vector3 m_startLocalPosition;
     private float m_lastSwingTime = -999f;
     private int m_side = 1;
@@ -52,6 +69,8 @@ public class GRAFFITI_MOP : MonoBehaviour
 
     void Awake()
     {
+        CreateModel();
+
         m_startLocalPosition = transform.localPosition;
         ResetMop();
     }
@@ -96,6 +115,30 @@ public class GRAFFITI_MOP : MonoBehaviour
         {
             ResetMop();
         }
+    }
+
+    // モデル：仮のモップを隠して、モデルを子に出す
+    //   モデルは床用のモップ（柄の先に平らな頭）なので、
+    //   頭の平らな面が壁（前）を向くように、柄を手前・下へ傾けて持たせる
+    void CreateModel()
+    {
+        if (m_model == null) return;
+
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
+        {
+            renderer.enabled = false;
+        }
+
+        GameObject model = Instantiate(m_model, transform);
+        model.name = "MopModel";
+
+        float tilt = m_modelTilt * Mathf.Deg2Rad;
+        Vector3 handleDirection = new Vector3(0f, -Mathf.Cos(tilt), -Mathf.Sin(tilt)); // 頭 → 柄の向き
+
+        // モデルの上（柄の向き）を handleDirection に、モデルの前（頭の横幅の向き）を横（右）に
+        model.transform.localRotation = Quaternion.LookRotation(Vector3.right, handleDirection);
+        model.transform.localPosition = m_modelOffset;
+        model.transform.localScale = Vector3.one * m_modelScale;
     }
 
     // 引っ込めた状態に戻す

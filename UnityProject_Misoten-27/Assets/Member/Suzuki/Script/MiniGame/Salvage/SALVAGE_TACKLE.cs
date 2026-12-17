@@ -73,6 +73,64 @@ public class SALVAGE_TACKLE : MonoBehaviour
     [SerializeField]
     private float m_waterHeight = 0f;
 
+    [Tooltip("動く海面（あれば、うき・落とし物を波の高さに合わせて揺らす）")]
+    [SerializeField]
+    private SALVAGE_SEA m_sea;
+
+    // その場所（このオブジェクトから見た位置）の波の高さ
+    float WaveAt(Vector3 local)
+    {
+        return m_sea != null ? m_sea.GetHeight(transform.TransformPoint(local)) : 0f;
+    }
+
+    [Header("モデル（空欄なら仮の形のまま）")]
+    [Tooltip("竿のモデル（MachiSuku_Fishing_Rod_v2）。竿の根元の子に出して、仮の竿は隠す")]
+    [SerializeField]
+    private GameObject m_rodModel;
+
+    [Tooltip("竿のモデルの大きさ（モデルは 1m なので、仮の竿の長さ 2.6m に合わせる）")]
+    [SerializeField]
+    private float m_rodModelScale = 2.6f;
+
+    [Tooltip("竿のモデルの位置のずれ（モデルの竿の軸を、根元の真上に合わせる）")]
+    [SerializeField]
+    private Vector3 m_rodModelOffset = new Vector3(0.177f, 0f, 0.044f);
+
+    [Tooltip("竿のモデルを使うときの、竿の先（糸の出るところ）の位置（竿の根元から見た位置）")]
+    [SerializeField]
+    private Vector3 m_rodModelTip = new Vector3(0f, 2.58f, 0.18f);
+
+    [Tooltip("釣れる物のモデル。1 回目のチャンスで釣れる物から順に（宝箱 → バッグ → 魚）")]
+    [SerializeField]
+    private GameObject[] m_itemModels;
+
+    [Tooltip("釣れる物のモデルの大きさ（いちばん長いところの長さ。m）")]
+    [SerializeField]
+    private float m_itemModelSize = 0.9f;
+
+    [Header("釣り上げたときのライト")]
+    [Tooltip("釣り上げた物を照らすライトを出す")]
+    [SerializeField]
+    private bool m_useShowLight = true;
+
+    [Tooltip("ライトの位置（Tackle から見た位置）。カメラの右上あたり")]
+    [SerializeField]
+    private Vector3 m_showLightPosition = new Vector3(1.4f, 4.2f, -3.0f);
+
+    [SerializeField]
+    private Color m_showLightColor = new Color(1f, 0.96f, 0.88f);
+
+    [SerializeField]
+    private float m_showLightIntensity = 3f;
+
+    [SerializeField]
+    private float m_showLightRange = 6f;
+
+    private Light m_showLight;
+
+    private GameObject[] m_itemInstances = new GameObject[0];
+    private int m_itemIndex;
+
     private STATE m_state = STATE.IDLE;
     private float m_timer;
     private float m_duration;
@@ -91,6 +149,10 @@ public class SALVAGE_TACKLE : MonoBehaviour
             m_rodStartRotation = m_rodPivot.localRotation;
         }
 
+        CreateRodModel();
+        CreateItemModels();
+        CreateShowLight();
+
         ResetTackle();
     }
 
@@ -104,6 +166,8 @@ public class SALVAGE_TACKLE : MonoBehaviour
         m_state = STATE.IDLE;
         m_progress = 0f;
         m_tension = 0f;
+
+        SetShowLight(false);
 
         if (m_item != null)
         {
@@ -154,6 +218,12 @@ public class SALVAGE_TACKLE : MonoBehaviour
     }
 
     // 引っかかった（落とし物が見える）
+    // 次に釣れる物（0 = 1 番目のモデル）。Hook の前に呼ぶ
+    public void SetItemIndex(int index)
+    {
+        m_itemIndex = Mathf.Max(0, index);
+    }
+
     public void Hook()
     {
         m_state = STATE.REEL;
@@ -163,6 +233,8 @@ public class SALVAGE_TACKLE : MonoBehaviour
         if (m_item != null)
         {
             m_item.gameObject.SetActive(true);
+            ShowItemModel();
+            m_item.localRotation = Quaternion.identity;
             m_itemStart = m_landing + Vector3.down * 0.4f;
             m_item.localPosition = m_itemStart;
         }
@@ -186,6 +258,8 @@ public class SALVAGE_TACKLE : MonoBehaviour
         {
             m_itemCatchFrom = m_item.localPosition;
         }
+
+        SetShowLight(true);
     }
 
     // 糸が切れた（落とし物は沈み、糸が消える）
@@ -234,12 +308,12 @@ public class SALVAGE_TACKLE : MonoBehaviour
 
             case STATE.FLOAT:
                 // プカプカ
-                bobber = m_landing + Vector3.up * (Mathf.Sin(m_timer * 2.5f) * 0.06f);
+                bobber = m_landing + Vector3.up * (Mathf.Sin(m_timer * 2.5f) * 0.06f + WaveAt(m_landing));
                 break;
 
             case STATE.BITE:
                 // グッと沈んで、ピクピク動く
-                bobber = m_landing + Vector3.down * 0.25f +
+                bobber = m_landing + Vector3.down * 0.25f + Vector3.up * WaveAt(m_landing) +
                          new Vector3(Mathf.Sin(m_timer * 30f) * 0.04f, Mathf.Sin(m_timer * 23f) * 0.05f, 0f);
                 break;
 
@@ -253,6 +327,7 @@ public class SALVAGE_TACKLE : MonoBehaviour
                 Vector3 wobble = new Vector3(Mathf.Sin(m_timer * 9f) * shake, 0f, 0f);
 
                 bobber = Vector3.Lerp(m_landing, end, m_progress) + wobble;
+                bobber.y += WaveAt(bobber);
 
                 if (m_item != null)
                 {
@@ -291,7 +366,7 @@ public class SALVAGE_TACKLE : MonoBehaviour
                 }
 
                 bobber = (m_bobber != null ? transform.InverseTransformPoint(m_bobber.position) : m_landing);
-                bobber.y = m_waterHeight + Mathf.Sin(m_timer * 2.5f) * 0.06f;
+                bobber.y = m_waterHeight + Mathf.Sin(m_timer * 2.5f) * 0.06f + WaveAt(bobber);
                 break;
         }
 
@@ -305,6 +380,125 @@ public class SALVAGE_TACKLE : MonoBehaviour
     }
 
     // 竿を傾ける（引っぱられ具合と、チャンスのときのピクピク）
+    //==================================================
+    // モデル
+    //==================================================
+
+    // 竿：仮の竿を隠して、モデルを根元の子に出す
+    void CreateRodModel()
+    {
+        if (m_rodModel == null || m_rodPivot == null)
+        {
+            return;
+        }
+
+        foreach (Renderer renderer in m_rodPivot.GetComponentsInChildren<Renderer>())
+        {
+            renderer.enabled = false;
+        }
+
+        GameObject rod = Instantiate(m_rodModel, m_rodPivot);
+        rod.name = "RodModel";
+        rod.transform.localPosition = m_rodModelOffset;
+        rod.transform.localRotation = Quaternion.identity;
+        rod.transform.localScale = Vector3.one * m_rodModelScale;
+
+        if (m_rodTip != null)
+        {
+            m_rodTip.localPosition = m_rodModelTip;
+        }
+    }
+
+    // 釣れる物：仮の箱を隠して、モデルを全部出しておく（使う物だけ表示する）
+    void CreateItemModels()
+    {
+        if (m_item == null || m_itemModels == null || m_itemModels.Length == 0)
+        {
+            return;
+        }
+
+        foreach (Renderer renderer in m_item.GetComponentsInChildren<Renderer>())
+        {
+            renderer.enabled = false;
+        }
+
+        // 仮の箱の大きさが子にうつらないように戻す
+        m_item.localScale = Vector3.one;
+        m_item.localRotation = Quaternion.identity;
+
+        m_itemInstances = new GameObject[m_itemModels.Length];
+
+        for (int i = 0; i < m_itemModels.Length; i++)
+        {
+            if (m_itemModels[i] == null) continue;
+
+            GameObject item = Instantiate(m_itemModels[i], m_item);
+            item.name = "ItemModel_" + m_itemModels[i].name;
+            item.transform.localPosition = Vector3.zero;
+            item.transform.localRotation = Quaternion.identity;
+            item.transform.localScale = Vector3.one;
+
+            // 大きさをそろえて、真ん中を落とし物の位置に合わせる
+            Bounds bounds = new Bounds();
+            bool hasBounds = false;
+
+            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>())
+            {
+                if (!hasBounds) { bounds = renderer.bounds; hasBounds = true; }
+                else bounds.Encapsulate(renderer.bounds);
+            }
+
+            if (hasBounds)
+            {
+                Vector3 size = bounds.size;
+                float longest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+                float scale = longest > 0.0001f ? m_itemModelSize / longest : 1f;
+                Vector3 center = m_item.InverseTransformPoint(bounds.center);
+
+                item.transform.localScale = Vector3.one * scale;
+                item.transform.localPosition = -center * scale;
+            }
+
+            item.SetActive(false);
+            m_itemInstances[i] = item;
+        }
+    }
+
+    // 釣り上げた物を照らすライト（釣り上げたときだけ点ける）
+    void CreateShowLight()
+    {
+        if (!m_useShowLight) return;
+
+        GameObject lightObject = new GameObject("CatchShowLight");
+        lightObject.transform.SetParent(transform, false);
+        lightObject.transform.localPosition = m_showLightPosition;
+
+        m_showLight = lightObject.AddComponent<Light>();
+        m_showLight.type = LightType.Point;
+        m_showLight.color = m_showLightColor;
+        m_showLight.intensity = m_showLightIntensity;
+        m_showLight.range = m_showLightRange;
+        m_showLight.shadows = LightShadows.None;
+        m_showLight.enabled = false;
+    }
+
+    void SetShowLight(bool isOn)
+    {
+        if (m_showLight != null) m_showLight.enabled = isOn;
+    }
+
+    void ShowItemModel()
+    {
+        if (m_itemInstances.Length == 0) return;
+
+        int index = Mathf.Clamp(m_itemIndex, 0, m_itemInstances.Length - 1);
+
+        for (int i = 0; i < m_itemInstances.Length; i++)
+        {
+            if (m_itemInstances[i] != null) m_itemInstances[i].SetActive(i == index);
+        }
+    }
+
     void UpdateRod()
     {
         if (m_rodPivot == null)

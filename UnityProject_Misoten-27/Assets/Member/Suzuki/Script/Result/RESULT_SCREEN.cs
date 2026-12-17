@@ -500,12 +500,12 @@ public class RESULT_SCREEN : MonoBehaviour
     IEnumerator Play()
     {
         // ① 表彰台：全体
-        if (RESULT_TRANSITION.IsPlaying)
+        if (NETWORK_TRANSITION.IsPlaying)
         {
             // ゲームからのトランジション（板が通り抜ける）で表彰台を見せるので、黒からは始めない
             SetFade(0f);
 
-            while (RESULT_TRANSITION.IsPlaying) yield return null;
+            while (NETWORK_TRANSITION.IsPlaying) yield return null;
         }
         else
         {
@@ -745,7 +745,13 @@ public class RESULT_SCREEN : MonoBehaviour
         // 通信中：澤田さんの流れでタイトル（待機画面）へ戻る
         if (TitleLobbyFlow.Current != null && TitleLobbyFlow.Current.IsInRoom)
         {
-            TitleLobbyFlow.Current.ReturnFromResult();
+            // タイル演出で画面を覆ってから戻る（トランジションが無ければ、そのまま戻る）
+            TitleLobbyFlow flow = TitleLobbyFlow.Current;
+
+            if (!NETWORK_TRANSITION.CoverThen(() => flow.ReturnFromResult()))
+            {
+                flow.ReturnFromResult();
+            }
             return;
         }
 

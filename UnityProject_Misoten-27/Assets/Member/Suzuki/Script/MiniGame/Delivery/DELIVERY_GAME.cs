@@ -49,6 +49,14 @@ public class DELIVERY_GAME : MiniGame
     [SerializeField]
     private float m_goalPoints = 50f;
 
+    [Header("陸上選手の運動データ（対応する部品）を持っているとき")]
+    [Tooltip("最適アクション（まっすぐ、かつ「ふつう」以上の速さで振る）のときに進む量を何倍にするか")]
+    [SerializeField]
+    private float m_armorOptimalRate = 1.6f;
+
+    private bool m_armored;
+    private float m_bonusPoints;
+
     [Tooltip("振らなくても 1 秒にたまる点数（0 なら振らないと進まない）")]
     [SerializeField]
     private float m_autoPointsPerSecond = 0.5f;
@@ -204,6 +212,13 @@ public class DELIVERY_GAME : MiniGame
             m_points += m_input.ConsumePoints();
         }
 
+        // 陸上選手の運動データ：最適アクションの分だけ、さらに進む
+        if (m_bonusPoints > 0f)
+        {
+            m_points += m_bonusPoints;
+            m_bonusPoints = 0f;
+        }
+
         m_points += m_autoPointsPerSecond * deltaTime;
         m_points = Mathf.Min(m_points, m_goalPoints);
 
@@ -259,6 +274,16 @@ public class DELIVERY_GAME : MiniGame
         // 先にスタートに戻す（このあとカメラが配達員の位置に合わせるため）
         ResetCourse();
 
+        // 対応する部品（陸上選手の運動データ）を持っているか
+        m_armored = MINIGAME_ARMOR.Check(this);
+        m_bonusPoints = 0f;
+
+        if (m_input != null)
+        {
+            m_input.Swung -= OnSwungForArmor;
+            if (m_armored) m_input.Swung += OnSwungForArmor;
+        }
+
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)
         base.Activate();
 
@@ -271,8 +296,21 @@ public class DELIVERY_GAME : MiniGame
         }
     }
 
+    // 陸上選手の運動データ：最適アクション（まっすぐ＆速い）で振ったら、進む量を上乗せする
+    void OnSwungForArmor(float point)
+    {
+        if (!m_armored || m_input == null) return;
+
+        if (m_input.IsStraight && m_input.Level >= SHAKE_INPUT.SPEED_LEVEL.NORMAL)
+        {
+            m_bonusPoints += point * Mathf.Max(0f, m_armorOptimalRate - 1f);
+        }
+    }
+
     public override void Deactivate()
     {
+        if (m_input != null) m_input.Swung -= OnSwungForArmor;
+
         //基底クラス内処理(ミニゲーム用オブジェクトの終了処理)
         base.Deactivate();
 

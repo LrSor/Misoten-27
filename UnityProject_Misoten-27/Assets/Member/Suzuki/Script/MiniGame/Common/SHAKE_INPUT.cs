@@ -175,7 +175,21 @@ public class SHAKE_INPUT : MiniGameObject
 
     public SPEED_LEVEL Level { get { return m_level; } }
     public float Straightness { get { return m_straightness; } }
-    public bool IsStraight { get { return !m_useStraightness || m_straightness >= m_straightBorder; } }
+    public bool IsStraight { get { return !m_useStraightness || m_straightness >= m_straightBorder * m_assistStraightRate; } }
+
+    // 部品（運動データ）の手助け
+    //   straightRate：「まっすぐ」とみなす境目を何倍にするか（小さいほど、多少曲がっていても「まっすぐ」になる＝角度補正）
+    //   intervalRate：次の 1 回として数えるまでの最短の間隔を何倍にするか（小さいほど、速く振っても全部数える＝速度制限の緩和）
+    private float m_assistStraightRate = 1f;
+    private float m_assistIntervalRate = 1f;
+
+    public void SetAssist(float straightRate, float intervalRate)
+    {
+        m_assistStraightRate = Mathf.Max(0f, straightRate);
+        m_assistIntervalRate = Mathf.Max(0f, intervalRate);
+    }
+
+    float MinInterval { get { return m_minInterval * m_assistIntervalRate; } }
     public float SwingRate { get { return m_swingRate; } }
     public int SwingCount { get { return m_swingCount; } }
     public float TotalPoints { get { return m_totalPoints; } }
@@ -366,7 +380,7 @@ public class SHAKE_INPUT : MiniGameObject
 
         if (direction != 0 &&
             direction != m_lastDirection &&
-            Time.time - m_lastSwingTime >= m_minInterval)
+            Time.time - m_lastSwingTime >= MinInterval)
         {
             m_lastDirection = direction;
 
@@ -423,7 +437,7 @@ public class SHAKE_INPUT : MiniGameObject
             bool isReversed = Vector3.Dot(direction, m_lastSwingDirection) < -0.2f;
 
             if ((m_isReleased || isReversed) &&
-                Time.time - m_lastSwingTime >= m_minInterval)
+                Time.time - m_lastSwingTime >= MinInterval)
             {
                 AddSwing(1f);
             }
