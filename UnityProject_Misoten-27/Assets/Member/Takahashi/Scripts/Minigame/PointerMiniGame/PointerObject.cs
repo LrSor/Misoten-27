@@ -104,7 +104,14 @@ public class PointerObject : MiniGameObject
         {
             m_joycon.Recenter();
         }
+        if (m_joycon.isLeft)
+        {
+            gameObject.transform.rotation = (IsNetworkControlled ? NetworkInput.m_orientation : m_joycon.GetVector()); // 変更 Sawada
+            return;
+        }
 
+        Quaternion vec = m_joycon.GetVector();
+        Quaternion.Inverse(vec);
         gameObject.transform.rotation = (IsNetworkControlled ? NetworkInput.m_orientation : m_joycon.GetVector()); // 変更 Sawada
     }
 }

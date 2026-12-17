@@ -1207,6 +1207,7 @@ MonoBehaviour:
   m_start: {fileID: 6068369505390681498}
   m_goal: {fileID: 5400624586840978963}
   m_goalPoints: 50
+  m_armorOptimalRate: 1.6
   m_autoPointsPerSecond: 0.5
   m_timeLimit: 0
   m_goalWaitTime: 1.2
