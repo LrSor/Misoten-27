@@ -114,6 +114,10 @@ public class GRAFFITI_GAME : MiniGame
     [SerializeField]
     private GRAFFITI_SOUND m_sound;
 
+    [Tooltip("きれいになったときの演出（光の帯・紙ふぶき・文字がはねる）")]
+    [SerializeField]
+    private GRAFFITI_FX m_fx;
+
     private int m_soundSwings;
 
     // この PC で音を聞かせるか（通信中は、自分のプレイヤーが遊んでいるときだけ）
@@ -129,6 +133,9 @@ public class GRAFFITI_GAME : MiniGame
     // 送る数字：点数, 段階, 速さの段階, まっすぐさ, 振っていない, 振った回数 ／ きれいになった
     private readonly float[] m_net = new float[12];
     private bool m_viewActive;
+    // クリアしたときの点数（終わるとき＝クリア扱いになってから渡す）
+    //   高橋さんの MiniGame は、FinishMiniGame(true) で「クリア」になる前に SetScore すると 0 点になるため
+    private int m_pendingScore;
     private int m_viewSwings;
     private bool m_viewCleared;
 
@@ -229,12 +236,14 @@ public class GRAFFITI_GAME : MiniGame
             m_finishTimer = 0f;
 
             //ゲームクリア：スコアを渡す
-            SetScore(CalculateScore());
+            m_pendingScore = CalculateScore();
 
             if (m_cleanText != null)
             {
                 m_cleanText.text = "ピカピカ！";
             }
+
+            if (m_fx != null) m_fx.Shine(m_cleanText != null ? m_cleanText.transform : null);
 
             return;
         }
@@ -249,6 +258,9 @@ public class GRAFFITI_GAME : MiniGame
 
     public override void Activate()
     {
+        // 高橋さんの MiniGame.Activate が「遊んでいるプレイヤー」を使うので、通信中は先に教えておく
+        MINIGAME_ARMOR.PrepareSystem(this);
+
         // 対応する部品（カーリング選手の運動データ）を持っているか
         m_armored = MINIGAME_ARMOR.Check(this);
 
@@ -382,6 +394,11 @@ public class GRAFFITI_GAME : MiniGame
                 m_cleanText.text = "ピカピカ！";
             }
 
+            if (!m_viewCleared && m_fx != null)
+            {
+                m_fx.Shine(m_cleanText != null ? m_cleanText.transform : null);
+            }
+
             m_viewCleared = true;
         }
         else
@@ -463,6 +480,9 @@ public class GRAFFITI_GAME : MiniGame
 
         //ミニゲーム終了フラグ（クリアなら true、失敗なら false）
         FinishMiniGame(isClear);
+
+        // クリア扱いになったので、点数を渡す
+        if (isClear) SetScore(m_pendingScore);
     }
 
     void UpdateCleanText()

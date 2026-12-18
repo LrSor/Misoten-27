@@ -15,6 +15,9 @@ using UnityEngine;
 public class SALVAGE_ANGLER : MonoBehaviour
 {
     [Header("キャラ")]
+    [Tooltip("ON：釣り人（遊んでいる人のプレイヤー）を出す。OFF：出さない")]
+    [SerializeField] private bool m_showPlayer = false;
+
     [Tooltip("プレイヤーのプレハブ（Player_ver3）")]
     [SerializeField] private GameObject m_playerModelPrefab;
 
@@ -23,8 +26,17 @@ public class SALVAGE_ANGLER : MonoBehaviour
 
     [SerializeField] private float m_modelScale = 1f;
 
-    [Header("立つ場所（このオブジェクトの親から見た位置）")]
-    [Tooltip("足元の位置。Y は防波堤の上の高さ")]
+    [Header("立つ場所")]
+    [Tooltip("竿の根元。ここを基準に、竿を持てる位置に立たせる（空欄なら下の「足元の位置」）")]
+    [SerializeField] private Transform m_rodPivot;
+
+    [Tooltip("竿の根元から見た、立つ位置のずれ（横・奥。m）。キャラの右手が竿の根元に来るくらい")]
+    [SerializeField] private Vector2 m_offsetFromRod = new Vector2(-0.35f, -0.3f);
+
+    [Tooltip("足場（防波堤）の見た目。この上面にキャラの足を合わせる")]
+    [SerializeField] private Renderer m_ground;
+
+    [Tooltip("竿の根元が無いときの足元の位置（このオブジェクトの親から見た位置）")]
     [SerializeField] private Vector3 m_standPosition = new Vector3(-0.4f, 1.5f, -1.3f);
 
     [Tooltip("向き（度）。0 で海（奥）を向く")]
@@ -38,10 +50,8 @@ public class SALVAGE_ANGLER : MonoBehaviour
 
     void Awake()
     {
-        if (m_playerModelPrefab != null)
-        {
-            foreach (Renderer renderer in GetComponents<Renderer>()) renderer.enabled = false;
-        }
+        // 仮の見た目はいつも隠す（釣り人を出さないときも、仮の形は出さない）
+        foreach (Renderer renderer in GetComponents<Renderer>()) renderer.enabled = false;
     }
 
     // 釣り人を出す（armor：今着ている装備。null ならプレイヤーのまま）
@@ -49,13 +59,14 @@ public class SALVAGE_ANGLER : MonoBehaviour
     {
         Hide();
 
-        if (m_playerModelPrefab == null) return;
+        if (!m_showPlayer || m_playerModelPrefab == null) return;
 
         m_model = new GameObject("Angler（遊んでいる人）");
         m_model.transform.SetParent(transform.parent, false);
         m_model.transform.localPosition = m_standPosition;
         m_model.transform.localRotation = Quaternion.Euler(0f, m_yaw, 0f);
         m_model.transform.localScale = Vector3.one;
+        m_model.transform.position = GetStandPosition();
 
         GameObject visual = CreatePlayerVisual();
         visual.transform.SetParent(m_model.transform, false);
@@ -70,7 +81,65 @@ public class SALVAGE_ANGLER : MonoBehaviour
 
         if (armor != null) ApplyArmor(visual.transform, armor);
 
+        ApplyLayer();
+
         StartCoroutine(GroundLater());
+    }
+
+    [Header("見た目")]
+    [Tooltip("ON：物の裏で透けて見える表示（青いシルエット）を釣り人には使わない")]
+    [SerializeField] private bool m_hideSeeThrough = true;
+
+    [Tooltip("透ける表示を使わないときのレイヤー（0 = Default）")]
+    [SerializeField] private int m_anglerLayer = 0;
+
+    // 釣り人の見た目のレイヤーを変える（透けて見える青いシルエットを出さない）
+    void ApplyLayer()
+    {
+        if (!m_hideSeeThrough || m_model == null) return;
+
+        foreach (Transform t in m_model.GetComponentsInChildren<Transform>(true))
+        {
+            t.gameObject.layer = m_anglerLayer;
+        }
+
+        // 装備の見た目は、澤田さんの AutoRigSlot がときどき Player レイヤーに戻すので、毎フレーム戻し直す
+        SALVAGE_ANGLER_LAYER keeper = m_model.GetComponent<SALVAGE_ANGLER_LAYER>();
+        if (keeper == null) keeper = m_model.AddComponent<SALVAGE_ANGLER_LAYER>();
+        keeper.m_layer = m_anglerLayer;
+    }
+
+    // 立つ位置（ワールド座標）：竿の根元の少し左後ろ、足場の上
+    Vector3 GetStandPosition()
+    {
+        Transform parent = transform.parent;
+        Vector3 position = parent != null ? parent.TransformPoint(m_standPosition) : m_standPosition;
+
+        if (m_rodPivot != null)
+        {
+            Vector3 offset = new Vector3(m_offsetFromRod.x, 0f, m_offsetFromRod.y);
+            position = m_rodPivot.position + (parent != null ? parent.TransformVector(offset) : offset);
+            position.y = m_rodPivot.position.y - 1.2f;
+        }
+
+        if (m_ground != null)
+        {
+            position.y = m_ground.bounds.max.y;
+        }
+
+        return position;
+    }
+
+    // 待機アニメーションで見た目の位置がずれないように、毎フレーム決めた位置に戻す
+    private Vector3 m_poseBase;
+    private bool m_hasPoseBase;
+
+    void LateUpdate()
+    {
+        if (m_pose == null || !m_hasPoseBase) return;
+
+        m_pose.localPosition = m_poseBase;
+        m_pose.localRotation = Quaternion.identity;
     }
 
     public void Hide()
@@ -83,6 +152,8 @@ public class SALVAGE_ANGLER : MonoBehaviour
             m_model = null;
             m_pose = null;
         }
+
+        m_hasPoseBase = false;
     }
 
     void OnDestroy()
@@ -205,6 +276,10 @@ public class SALVAGE_ANGLER : MonoBehaviour
     {
         if (m_model == null || m_pose == null) return;
 
+        // いったん元の位置に戻してから測る
+        m_pose.localPosition = Vector3.zero;
+        m_pose.localRotation = Quaternion.identity;
+
         bool hasBounds = false;
         Bounds bounds = default;
 
@@ -218,6 +293,13 @@ public class SALVAGE_ANGLER : MonoBehaviour
 
         if (!hasBounds) return;
 
-        m_pose.position += new Vector3(0f, m_model.transform.position.y - bounds.min.y, 0f);
+        // 足元を足場の上に、体の真ん中を立つ位置に合わせる（見た目がプレハブの中でずれていても合うように）
+        Vector3 target = m_model.transform.position;
+        m_pose.position += new Vector3(target.x - bounds.center.x, target.y - bounds.min.y, target.z - bounds.center.z);
+
+        Debug.Log("SALVAGE_ANGLER：釣り人を " + target + " に立たせました（見た目の大きさ " + bounds.size + "）");
+
+        m_poseBase = m_pose.localPosition;
+        m_hasPoseBase = true;
     }
 }

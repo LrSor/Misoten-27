@@ -44,6 +44,32 @@ public class GRAFFITI_MOP : MonoBehaviour
     [SerializeField]
     private float m_swishSmoothness = 18f;
 
+    [Header("こする動き（1 回振るごとに、端から端へゴシッとこする）")]
+    [Tooltip("1 回こするのにかかる時間（秒）")]
+    [SerializeField]
+    private float m_strokeTime = 0.22f;
+
+    [Tooltip("こするとき、壁の方へ押しこむ距離（m）")]
+    [SerializeField]
+    private float m_pushDepth = 0.18f;
+
+    [Tooltip("押しこんだときに、モップが前に傾く角度（度）")]
+    [SerializeField]
+    private float m_pushTilt = 12f;
+
+    [Tooltip("押しこんだときに、モップがつぶれる量（0～1）")]
+    [SerializeField]
+    private float m_squash = 0.08f;
+
+    [Tooltip("泡・しぶき（GRAFFITI_FX）。空欄なら出さない")]
+    [SerializeField]
+    private GRAFFITI_FX m_fx;
+
+    private float m_strokeT = 1f;
+    private float m_strokeFrom;
+    private float m_strokeTo;
+    private bool m_scrubbed = true;
+
     [Header("モデル（空欄なら仮の形のまま）")]
     [Tooltip("モップのモデル（Mop）。このオブジェクトの子に出して、仮のモップは隠す")]
     [SerializeField]
@@ -101,6 +127,12 @@ public class GRAFFITI_MOP : MonoBehaviour
     {
         m_lastSwingTime = Time.time;
         m_side = -m_side;
+
+        // 今いるところから、反対の端へこする
+        m_strokeFrom = m_offsetX;
+        m_strokeTo = m_swishWidth * m_side;
+        m_strokeT = 0f;
+        m_scrubbed = false;
     }
 
     // 通信中の Client 用：ミニゲーム中か
@@ -147,9 +179,12 @@ public class GRAFFITI_MOP : MonoBehaviour
         m_lastSwingTime = -999f;
         m_angle = 0f;
         m_offsetX = 0f;
+        m_strokeT = 1f;
+        m_scrubbed = true;
 
         transform.localPosition = new Vector3(m_startLocalPosition.x, m_hiddenY, m_startLocalPosition.z);
         transform.localRotation = Quaternion.identity;
+        transform.localScale = Vector3.one;
     }
 
     void Update()
@@ -165,16 +200,45 @@ public class GRAFFITI_MOP : MonoBehaviour
         float targetY = isShown ? m_shownY : m_hiddenY;
         position.y = Mathf.Lerp(position.y, targetY, 1f - Mathf.Exp(-deltaTime * m_moveSmoothness));
 
-        // ゴシゴシ（振るたびに左右が入れかわる）
-        float targetAngle = isShown ? m_swishAngle * m_side : 0f;
-        float targetOffset = isShown ? m_swishWidth * m_side : 0f;
+        // ゴシゴシ：1 回振るごとに、端から端へ「押しこみながら」こする
+        m_strokeT = Mathf.Min(1f, m_strokeT + deltaTime / Mathf.Max(0.05f, m_strokeTime));
+        float e = 1f - Mathf.Pow(1f - m_strokeT, 3f);      // 速く動き出して、端でゆっくり止まる
+        float press = isShown ? Mathf.Sin(e * Mathf.PI) : 0f; // こすっている真ん中で一番押しこむ
         float t = 1f - Mathf.Exp(-deltaTime * m_swishSmoothness);
 
-        m_angle = Mathf.Lerp(m_angle, targetAngle, t);
-        m_offsetX = Mathf.Lerp(m_offsetX, targetOffset, t);
+        if (isShown)
+        {
+            m_offsetX = Mathf.Lerp(m_strokeFrom, m_strokeTo, e);
+            // 動く向きに柄を倒す（こする先へ頭が引っぱられる感じ）
+            float targetAngle = m_swishAngle * Mathf.Lerp(-m_side, m_side, e);
+            m_angle = Mathf.Lerp(m_angle, targetAngle, t);
+        }
+        else
+        {
+            m_offsetX = Mathf.Lerp(m_offsetX, 0f, t);
+            m_angle = Mathf.Lerp(m_angle, 0f, t);
+        }
+
+        // こすっている途中で、壁に泡としぶきを出す
+        if (isShown && !m_scrubbed && e >= 0.4f)
+        {
+            m_scrubbed = true;
+
+            if (m_fx != null && transform.parent != null)
+            {
+                Vector3 head = transform.TransformPoint(m_modelOffset);
+                m_fx.ScrubFromView(transform.parent.position, head, m_side);
+            }
+        }
+
+        // 出ている間は、少しだけゆらゆら
+        float bob = isShown ? Mathf.Sin(Time.time * 9f) * 0.015f : 0f;
 
         position.x = m_startLocalPosition.x + m_offsetX;
+        position.y += bob;
+        position.z = m_startLocalPosition.z + m_pushDepth * press;
         transform.localPosition = position;
-        transform.localRotation = Quaternion.Euler(0f, 0f, -m_angle);
+        transform.localRotation = Quaternion.Euler(m_pushTilt * press, 0f, -m_angle);
+        transform.localScale = new Vector3(1f + m_squash * press, 1f - m_squash * 0.75f * press, 1f);
     }
 }

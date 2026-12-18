@@ -55,6 +55,9 @@ public class DELIVERY_GAME : MiniGame
     private float m_armorOptimalRate = 1.6f;
 
     private bool m_armored;
+    // クリアしたときの点数（終わるとき＝クリア扱いになってから渡す）
+    //   高橋さんの MiniGame は、FinishMiniGame(true) で「クリア」になる前に SetScore すると 0 点になるため
+    private int m_pendingScore;
     private float m_bonusPoints;
 
     [Tooltip("振らなくても 1 秒にたまる点数（0 なら振らないと進まない）")]
@@ -239,7 +242,7 @@ public class DELIVERY_GAME : MiniGame
             m_isGoal = true;
             m_goalTimer = 0f;
 
-            SetScore(CalculateScore());
+            m_pendingScore = CalculateScore();
 
             if (m_runnerVisual != null)
             {
@@ -271,6 +274,9 @@ public class DELIVERY_GAME : MiniGame
 
     public override void Activate()
     {
+        // 高橋さんの MiniGame.Activate が「遊んでいるプレイヤー」を使うので、通信中は先に教えておく
+        MINIGAME_ARMOR.PrepareSystem(this);
+
         // 先にスタートに戻す（このあとカメラが配達員の位置に合わせるため）
         ResetCourse();
 
@@ -509,6 +515,9 @@ public class DELIVERY_GAME : MiniGame
 
         m_isFinished = true;
         FinishMiniGame(isClear);
+
+        // クリア扱いになったので、点数を渡す
+        if (isClear) SetScore(m_pendingScore);
     }
 
     void UpdateDistanceText()
