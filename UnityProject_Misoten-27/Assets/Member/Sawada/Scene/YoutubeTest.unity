@@ -1644,6 +1644,7 @@ GameObject:
   - component: {fileID: 1424731147}
   - component: {fileID: 1424731149}
   - component: {fileID: 1424731148}
+  - component: {fileID: 1424731150}
   m_Layer: 5
   m_Name: QR
   m_TagString: Untagged
@@ -1684,7 +1685,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1692,7 +1693,7 @@ MonoBehaviour:
       m_Calls: []
   m_Sprite: {fileID: 0}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -1708,6 +1709,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1424731146}
   m_CullTransparentMesh: 1
+--- !u!114 &1424731150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1424731146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3248790d3688c5846b107368ef10e807, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BROADCAST_QR
+  m_url: https://www.youtube.com/@sora6249
 --- !u!1 &1536783082
 GameObject:
   m_ObjectHideFlags: 0

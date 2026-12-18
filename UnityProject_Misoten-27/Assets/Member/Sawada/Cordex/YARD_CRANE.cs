@@ -7,6 +7,8 @@ public sealed class YARD_CRANE : MonoBehaviour
     [SerializeField] private Transform m_wire;
     [SerializeField] private Transform m_hook;
     [SerializeField] private Renderer m_cargo;
+    [SerializeField, Tooltip("再生前にオンにすると矢印キーで操作")] private bool m_useManualFlag;
+    [SerializeField, Min(1f)] private float m_loopSeconds = 14f;
     [SerializeField, Min(0f)] private float m_turnSpeed = 40f;
     [SerializeField, Min(0f)] private float m_liftSpeed = 1.6f;
     [SerializeField, Min(0f)] private float m_catchRadius = 0.23f;
@@ -19,6 +21,9 @@ public sealed class YARD_CRANE : MonoBehaviour
     private float m_groundHeight;
     private Vector3 m_socket;
     private bool m_attachFlag;
+    private Quaternion m_initialRotation;
+    private Vector3 m_turnAxis;
+    private float m_phase;
 
     private void Awake()
     {
@@ -28,6 +33,15 @@ public sealed class YARD_CRANE : MonoBehaviour
         m_wireAxis = Mathf.Abs(axis.x) > Mathf.Abs(axis.y) ? 0 : 1;
         if (Mathf.Abs(axis.z) > Mathf.Abs(axis[m_wireAxis])) m_wireAxis = 2;
         m_initialLength = m_wire.position.y - m_hook.position.y;
+        if (!m_useManualFlag)
+        {
+            // 吊り荷はFBXの親子関係のままフックに追従させる。
+            m_initialRotation = m_crane.localRotation;
+            m_turnAxis = m_crane.parent.InverseTransformDirection(Vector3.up);
+            AnimateCrane();
+            return;
+        }
+
         m_hookHeight = m_hook.position.y - m_hook.GetComponent<Renderer>().bounds.min.y;
         m_groundHeight = transform.position.y;
 
@@ -42,6 +56,13 @@ public sealed class YARD_CRANE : MonoBehaviour
 
     private void Update()
     {
+        if (!m_useManualFlag)
+        {
+            m_phase = Mathf.Repeat(m_phase + Time.deltaTime / Mathf.Max(1f, m_loopSeconds), 1f);
+            AnimateCrane();
+            return;
+        }
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null) return;
 
@@ -71,15 +92,33 @@ public sealed class YARD_CRANE : MonoBehaviour
             }
         }
 
-        position.y = next;
-        m_hook.position = position;
-        Vector3 wireScale = m_wireScale;
-        wireScale[m_wireAxis] *= (top - next) / m_initialLength;
-        m_wire.localScale = wireScale;
+        SetHookHeight(next);
         if (m_attachFlag && m_cargo.transform.parent != m_hook)
         {
             m_cargo.transform.SetParent(m_hook, true);
             m_cargo.transform.localPosition = m_socket;
         }
+    }
+
+    private void AnimateCrane()
+    {
+        // 往復ともに端で荷を下ろし、持ち上げてから旋回する。
+        float progress = Mathf.PingPong(m_phase * 2f, 1f);
+        float lift = Mathf.SmoothStep(0f, 1f, Mathf.Min(progress, 1f - progress) / 0.25f);
+        // Q07_Yardの増築棟から離れる側に限定。初期姿勢を基準にして累積誤差を防ぐ。
+        float angle = Mathf.SmoothStep(6f, 38f, (progress - 0.25f) / 0.5f);
+        m_crane.localRotation = Quaternion.AngleAxis(angle, m_turnAxis) * m_initialRotation;
+        float offset = Mathf.Lerp(-0.8f, 1.35f, lift) * transform.lossyScale.y;
+        SetHookHeight(m_wire.position.y - m_initialLength + offset);
+    }
+
+    private void SetHookHeight(float next)
+    {
+        Vector3 position = m_hook.position;
+        position.y = next;
+        m_hook.position = position;
+        Vector3 wireScale = m_wireScale;
+        wireScale[m_wireAxis] *= (m_wire.position.y - next) / m_initialLength;
+        m_wire.localScale = wireScale;
     }
 }
