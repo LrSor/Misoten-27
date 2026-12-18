@@ -27,8 +27,8 @@ public class CharacterAmorController : MonoBehaviour
                 Destroy(child.gameObject);
             }
 
-            if (armorSO != null && armorSO.m_KARI_icon != null)
-                Instantiate(armorSO.m_KARI_icon, m_parent);
+            if (armorSO != null && armorSO.m_wardrobeIcon != null)
+                Instantiate(armorSO.m_wardrobeIcon, m_parent);
         }
 
         ArmorApplied?.Invoke();

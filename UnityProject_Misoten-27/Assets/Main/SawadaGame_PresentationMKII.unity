@@ -1750,6 +1750,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.6558428
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.761126
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9961947
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.08715578
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473471859120960839, guid: b000c192aec555245886debafb242dfa, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7214528842702904477, guid: b000c192aec555245886debafb242dfa, type: 3}
       propertyPath: m_RootBone
       value: 
@@ -2923,6 +2947,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 399
       objectReference: {fileID: 0}
+    - target: {fileID: 8025462977537363173, guid: 7cd25b2827470094ca9340091bdfb3a4, type: 3}
+      propertyPath: m_skyTime
+      value: 
+      objectReference: {fileID: 2132308709}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3325,6 +3353,17 @@ MonoBehaviour:
   m_horizontalGrip: 1
   m_sprintButton: 4
   m_swapButton: 5
+--- !u!114 &2132308709 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 851696188038466527, guid: 6a5f4f969e9b2ea4682e454ec893938a, type: 3}
+  m_PrefabInstance: {fileID: 440818165}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e1a0fea44f74ee78c66eaf0b7d3e482, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Sawada.Cordex.SimpleSkyTime
 --- !u!1 &9100040000
 GameObject:
   m_ObjectHideFlags: 0

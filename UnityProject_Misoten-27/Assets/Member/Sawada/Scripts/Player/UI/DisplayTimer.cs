@@ -21,7 +21,7 @@ public class DisplayTimer : MonoBehaviour
         if (m_skyTime == null)
         {
             var skies = FindObjectsByType<SIMPLE_SKY_TIME>(FindObjectsSortMode.None);
-            m_defaultSky = skies.Length == 1 ? skies[0] : null;
+            m_skyTime = skies.Length == 1 ? skies[0] : null;
         }
     }
 
@@ -40,10 +40,9 @@ public class DisplayTimer : MonoBehaviour
             }
         }
 
-        var sky = m_skyTime != null ? m_skyTime : m_defaultSky;
-        if (sky == null || sky.m_timeOfDay == m_displayedTime) return;
-        m_displayedTime = sky.m_timeOfDay;
-        string clock = sky.ClockTime;
+        if (m_skyTime == null || m_skyTime.m_timeOfDay == m_displayedTime) return;
+        m_displayedTime = m_skyTime.m_timeOfDay;
+        string clock = m_skyTime.ClockTime;
         m_time[0].sprite = m_digits[clock[0] - '0'];
         m_time[1].sprite = m_digits[clock[1] - '0'];
         m_time[2].sprite = m_digits[clock[3] - '0'];
