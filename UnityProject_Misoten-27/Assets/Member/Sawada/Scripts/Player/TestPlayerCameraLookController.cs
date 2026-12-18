@@ -7,6 +7,9 @@ public class TestPlayerCameraLookController : MonoBehaviour
 {
     private const float MaxSplineDistance = 3.0f;
     private const float MoveInputDirectionDot = 0.85f;
+    private const float SplineSampleDistance = 1.25f;
+    private const float FollowSmoothTime = 0.15f;
+    private const float FollowSpeed = 180f;
 
     [Header("Target")]
     [SerializeField] private Transform m_cameraTarget;
@@ -58,11 +61,9 @@ public class TestPlayerCameraLookController : MonoBehaviour
 
     private float m_pitch;
     private float m_yaw;
+    private float m_yawVelocity;
 
-    // EaseOut用
-    private float m_startYaw;
     private float m_targetYaw;
-    private float m_rotationTimer;
     private bool m_isRotating;
     private bool m_initialized;
 
@@ -75,8 +76,10 @@ public class TestPlayerCameraLookController : MonoBehaviour
     public bool TryGetMovementForward(Vector2 moveInput, Vector3 cameraForward, out Vector3 forward)
     {
         forward = cameraForward;
-        if (!isActiveAndEnabled || m_currentSpline != null ||
-            Time.frameCount - m_lastLookFrame > 1 || moveInput == Vector2.zero)
+        // 後ろ入力を保持している間は、反転後のカメラを基準に再び引き返さない。
+        if (!isActiveAndEnabled || Time.frameCount - m_lastLookFrame > 1 ||
+            moveInput.sqrMagnitude <= m_inputDeadZone * m_inputDeadZone ||
+            (m_currentSpline != null && moveInput.y >= -m_inputDeadZone))
         {
             m_freeMoveInput = Vector2.zero;
             return false;
@@ -171,7 +174,8 @@ public class TestPlayerCameraLookController : MonoBehaviour
         {
             m_currentSpline = null;
             m_isRotating = false;
-            m_previousMoveInput = Vector2.zero;
+            m_yawVelocity = 0f;
+            m_previousMoveInput = moveInput.y < -m_inputDeadZone ? moveInput : Vector2.zero;
             if (moveInput == Vector2.zero)
                 m_freeMoveInput = Vector2.zero;
 
@@ -179,15 +183,20 @@ public class TestPlayerCameraLookController : MonoBehaviour
             return;
         }
 
-        m_freeMoveInput = Vector2.zero;
         m_freeTargetYaw = null;
 
         bool splineChanged = nearestSpline != m_currentSpline;
         m_currentSpline = nearestSpline;
 
-        // SplineのXZ接線方向
-        Vector3 direction =
-            (Vector3)m_currentSpline.EvaluateTangent(t);
+        // 折れ線の頂点でも向きが連続するように、前後の点を結んで進行方向を求める。
+        Spline spline = m_currentSpline.Spline;
+        float length = spline.GetLength();
+        if (length <= 0.0001f) return;
+        float offset = Mathf.Min(SplineSampleDistance / length, 0.25f);
+        float before = spline.Closed ? Mathf.Repeat(t - offset, 1f) : Mathf.Clamp01(t - offset);
+        float after = spline.Closed ? Mathf.Repeat(t + offset, 1f) : Mathf.Clamp01(t + offset);
+        Vector3 direction = (Vector3)(m_currentSpline.EvaluatePosition(after) -
+                                      m_currentSpline.EvaluatePosition(before));
 
         direction.y = 0.0f;
 
@@ -400,79 +409,30 @@ public class TestPlayerCameraLookController : MonoBehaviour
     // 角度差によって回転方法を変更
     private void UpdateRotation(float desiredYaw)
     {
-        float angleDifference = Mathf.Abs(
-            Mathf.DeltaAngle(m_yaw, desiredYaw)
-        );
+        float deltaTime = Time.deltaTime;
+        if (deltaTime <= 0f) return;
 
-        if (!m_isRotating)
-        {
-            if (angleDifference <= m_snapAngle)
-            {
-                // 小さい角度は即時回転
-                m_yaw = desiredYaw;
-            }
-            else
-            {
-                // 大きい角度はEaseOut開始
-                StartRotation(desiredYaw);
-            }
-        }
+        // 反転中は直前の目標からの差分を追い、180度付近で回転方向が往復するのを防ぐ。
+        float change = Mathf.DeltaAngle(m_targetYaw, desiredYaw);
+        if (!m_isRotating || Mathf.Abs(change) >= m_retargetAngle)
+            m_targetYaw = m_yaw + Mathf.DeltaAngle(m_yaw, desiredYaw);
         else
-        {
-            float targetDifference = Mathf.Abs(
-                Mathf.DeltaAngle(m_targetYaw, desiredYaw)
-            );
+            m_targetYaw += change;
 
-            if (targetDifference >= m_retargetAngle)
-            {
-                // 目標方向が大幅に変更された
-                StartRotation(desiredYaw);
-            }
-            else
-            {
-                // 小さい変化なら補間先のみ更新
-                m_targetYaw = desiredYaw;
-            }
-        }
+        // 通常のカーブは素早く追い、反転に近いほどゆっくり回す。
+        float angle = Mathf.Abs(m_targetYaw - m_yaw);
+        m_isRotating = angle > m_snapAngle;
+        float turn = Mathf.InverseLerp(m_snapAngle, 180f, angle);
+        float smoothTime = Mathf.Lerp(FollowSmoothTime,
+            Mathf.Max(FollowSmoothTime, m_rotationDuration / 5f), turn * turn);
+        m_yaw = Mathf.SmoothDamp(m_yaw, m_targetYaw, ref m_yawVelocity,
+            smoothTime, FollowSpeed, deltaTime);
 
-        if (m_isRotating)
-        {
-            m_rotationTimer += Time.deltaTime;
-
-            float t = Mathf.Clamp01(
-                m_rotationTimer /
-                Mathf.Max(0.0001f, m_rotationDuration)
-            );
-
-            m_yaw = Mathf.LerpAngle(
-                m_startYaw,
-                m_targetYaw,
-                EaseOutCubic(t)
-            );
-
-            if (t >= 1.0f)
-            {
-                m_yaw = m_targetYaw;
-                m_isRotating = false;
-            }
-        }
-
-        // Pitchを維持してYawだけ変更
-        m_cameraTarget.rotation =
-            Quaternion.Euler(m_pitch, m_yaw, 0.0f);
+        m_cameraTarget.rotation = Quaternion.Euler(m_pitch, m_yaw, 0f);
     }
 
     private static float EaseOutCubic(float t)
     {
         return 1.0f - Mathf.Pow(1.0f - t, 3.0f);
-    }
-
-    private void StartRotation(float targetYaw)
-    {
-        m_startYaw = m_yaw;
-        m_targetYaw = targetYaw;
-
-        m_rotationTimer = 0.0f;
-        m_isRotating = true;
     }
 }

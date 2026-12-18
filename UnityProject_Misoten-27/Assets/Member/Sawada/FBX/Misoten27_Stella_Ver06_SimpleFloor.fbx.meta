@@ -3,7 +3,12 @@ guid: c47ece1330423ab43bc678b2b0cd04d9
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ver07_DistantRoad
+    second: {fileID: 3784113173131521044, guid: 6b6cd95745f5c294681e5b25e8870c5d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

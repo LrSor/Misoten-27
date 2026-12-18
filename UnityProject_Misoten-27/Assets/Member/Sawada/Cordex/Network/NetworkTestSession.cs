@@ -59,6 +59,7 @@ namespace Sawada.Cordex
             public int firstMoveSequence;
             public WalkCommand[] moves;
             public float time;
+            public bool m_pauseCountdownFlag;
             public int armorStep, swapPress;
             public PlayerState[] players;
             public int rankingId, score;
@@ -755,7 +756,7 @@ namespace Sawada.Cordex
                 else if (m.kind == "match-time" && localId > 0 && Finite(m.time) && m.time >= 0f)
                 {
                     if (matchTimer == null) matchTimer = FindFirstObjectByType<GameTimeManager>();
-                    matchTimer?.SynchronizeTime(m.time);
+                    matchTimer?.SynchronizeTime(m.time, m.m_pauseCountdownFlag);
                 }
                 else if (m.kind == "match-finish" && localId > 0) FreezeMatch();
                 else if (m.kind == "match-result" && matchEnding && ValidRanking(m.ranking))

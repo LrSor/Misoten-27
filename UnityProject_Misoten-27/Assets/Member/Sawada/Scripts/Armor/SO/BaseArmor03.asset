@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43bc9983406b7b840987089ede354eb7, type: 3}
   m_Name: BaseArmor03
   m_EditorClassIdentifier: Assembly-CSharp::BaseArmorSO
-  m_KARI_icon: {fileID: 919132149155446097, guid: ce8a4f93f92f40a40b4e085d6a936675, type: 3}
+  m_KARI_icon: {fileID: 8414214363809541667, guid: b3106219c612866468940d3ce4e17664, type: 3}
   m_temporaryOutfit:
   - {fileID: 919132149155446097, guid: 8b644d3657982cd43acdf7faa84fb237, type: 3}
   m_color01: {r: 1, g: 0, b: 0, a: 1}

@@ -32,6 +32,9 @@ public sealed class StarCollectionEffect : MonoBehaviour
     public event Action StarArrived;
     public event Action<bool> CollectionEnded;
 
+    public Texture2D StarTexture => m_destination != null && m_destination.TryGetComponent<Image>(out var image)
+        && image.overrideSprite != null ? image.overrideSprite.texture : null;
+
     public void Play(Texture2D texture, Rect[] stars, float angle, float delay, float duration, float arcHeightRatio)
     {
         if (texture == null || stars == null || stars.Length == 0) return;

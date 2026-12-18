@@ -37,7 +37,11 @@ namespace Sawada.Cordex
             if (hosting && !matchEnding && matchTimer != null && localId > 0 && now >= matchTimeSendAt)
             {
                 matchTimeSendAt = now + .25f;
-                BroadcastRanking(new Message { kind = "match-time", time = matchTimer.GameTimer });
+                BroadcastRanking(new Message
+                {
+                    kind = "match-time", time = matchTimer.GameTimer,
+                    m_pauseCountdownFlag = matchTimer.IsCountdownPaused
+                });
             }
             if (!matchEnding) return;
             Time.timeScale = 0f;

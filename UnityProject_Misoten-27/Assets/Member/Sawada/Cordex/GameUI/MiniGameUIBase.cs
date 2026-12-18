@@ -73,7 +73,8 @@ public class MiniGameUIBase : MonoBehaviour
     [SerializeField] private TMP_Text m_timeLabel;
     public int ResultStars { get; private set; }
     private float m_phaseStartedAt;
-    private Texture2D m_ready, m_start, m_star, m_starNone;
+    private Texture2D m_ready, m_start, m_star;
+    private Material m_unearnedStarMaterial;
     private bool m_externalControl, m_externalClear, m_externalHasTimer;
     private float m_externalRemaining, m_externalDuration, m_externalSampleAt;
     public bool IsExternallyDriven => m_externalControl;
@@ -151,8 +152,6 @@ public class MiniGameUIBase : MonoBehaviour
         // 既存の GameUI では右上の Image の子がタイマー。
         if (m_timeLabel == null && m_uiRoot != null)
             m_timeLabel = m_uiRoot.transform.Find("Image/Text (TMP)")?.GetComponent<TMP_Text>();
-        m_star = Resources.Load<Texture2D>("SawadaQuest/Star");
-        m_starNone = Resources.Load<Texture2D>("SawadaQuest/StarNone");
         m_ready = Resources.Load<Texture2D>("SawadaQuest/READY");
         m_start = Resources.Load<Texture2D>("SawadaQuest/START");
         UpdateVisibility();
@@ -197,14 +196,21 @@ public class MiniGameUIBase : MonoBehaviour
             Rect label = new Rect(0, Screen.height * 0.4f - 40, Screen.width, 40);
             var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28 };
             GUI.Label(label, (m_externalControl ? m_externalClear : ResultStars > 0) ? "CLEAR!" : "TIME UP", style);
-            // 未獲得の3枠は固定し、回転する獲得済みの星より先に描画する。
-            for (int i = 0; i < 3 && m_starNone != null; i++)
-                GUI.DrawTexture(GetResultStarRect(i), m_starNone, ScaleMode.ScaleToFit);
-            for (int i = 0; i < ResultStars && m_star != null; i++)
+            if (Event.current.type != EventType.Repaint || m_star == null) return;
+            for (int i = 0; i < 3; i++)
             {
                 float age = PhaseElapsedSeconds * ResultAnimationSpeed - i * m_starIntervalSeconds;
-                if (age < 0f) break;
                 Rect rect = GetResultStarRect(i);
+                if (i >= ResultStars || age < 0f)
+                {
+                    // 元画像の色に影響されないよう、輪郭と透明度だけを使う。
+                    if (m_unearnedStarMaterial == null)
+                        m_unearnedStarMaterial = new Material(Resources.Load<Shader>("SawadaQuest/UnearnedStar"));
+                    float starScale = rect.width / Mathf.Max(m_star.width, m_star.height);
+                    Vector2 size = new Vector2(m_star.width, m_star.height) * starScale;
+                    Graphics.DrawTexture(new Rect(rect.center - size * 0.5f, size), m_star, m_unearnedStarMaterial);
+                    continue;
+                }
                 Matrix4x4 previousMatrix = GUI.matrix;
                 float rotation = Mathf.Lerp(m_lastStarFromAngle, m_lastStarToAngle,
                     AnimationProgress(age, m_lastStarRotateSeconds));
@@ -254,14 +260,7 @@ public class MiniGameUIBase : MonoBehaviour
         RestoreHiddenUI();
         if (ResultStars > 0 && m_star != null)
         {
-            if (m_starCollectionEffect == null)
-            {
-                foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-                {
-                    m_starCollectionEffect = root.GetComponentInChildren<StarCollectionEffect>(true);
-                    if (m_starCollectionEffect != null) break;
-                }
-            }
+            FindStarCollectionEffect();
             if (m_starCollectionEffect != null)
             {
                 var stars = new Rect[ResultStars];
@@ -304,14 +303,31 @@ public class MiniGameUIBase : MonoBehaviour
 
     protected virtual void OnDisable()
     {
+        if (m_unearnedStarMaterial != null) Destroy(m_unearnedStarMaterial);
         // 中断時にも操作状態を元に戻し、次回は待機から再開する。
         CancelMiniGame();
         RestorePlayerControls();
         RestoreHiddenUI();
     }
 
+    private void FindStarCollectionEffect()
+    {
+        if (m_starCollectionEffect != null) return;
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+        {
+            m_starCollectionEffect = root.GetComponentInChildren<StarCollectionEffect>(true);
+            if (m_starCollectionEffect != null) return;
+        }
+    }
+
     internal void EnterPhase(Phase phase)
     {
+        if (phase == Phase.Result)
+        {
+            FindStarCollectionEffect();
+            m_star = m_starCollectionEffect != null ? m_starCollectionEffect.StarTexture : null;
+            if (m_star == null) m_star = Resources.Load<Texture2D>("SawadaQuest/Star");
+        }
         if (phase == Phase.Closed || phase == Phase.Countdown) ResultStars = 0;
         CurrentPhase = phase;
         m_phaseStartedAt = Time.unscaledTime;
