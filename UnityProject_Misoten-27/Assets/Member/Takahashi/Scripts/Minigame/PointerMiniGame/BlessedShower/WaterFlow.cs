@@ -1,4 +1,4 @@
-using UnityEditor.Rendering;
+//using UnityEditor.Rendering;
 using UnityEngine;
 
 [RequireComponent(typeof(LineRenderer))]
