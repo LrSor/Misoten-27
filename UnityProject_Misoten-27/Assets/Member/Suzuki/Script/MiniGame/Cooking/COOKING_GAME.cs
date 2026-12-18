@@ -81,6 +81,9 @@ public class COOKING_GAME : MiniGame
     // 送る数字：点数, 速さの段階, まっすぐさ, 振っていない, 振った回数, 切り終わった ／ 最後の振りがまっすぐ
     private readonly float[] m_net = new float[12];
     private bool m_viewActive;
+    // クリアしたときの点数（終わるとき＝クリア扱いになってから渡す）
+    //   高橋さんの MiniGame は、FinishMiniGame(true) で「クリア」になる前に SetScore すると 0 点になるため
+    private int m_pendingScore;
     private int m_viewSwings;
     private bool m_viewCleared;
 
@@ -172,7 +175,7 @@ public class COOKING_GAME : MiniGame
             m_finishTimer = 0f;
 
             //ゲームクリア：スコアを渡す
-            SetScore(CalculateScore());
+            m_pendingScore = CalculateScore();
 
             if (m_restText != null)
             {
@@ -192,6 +195,9 @@ public class COOKING_GAME : MiniGame
 
     public override void Activate()
     {
+        // 高橋さんの MiniGame.Activate が「遊んでいるプレイヤー」を使うので、通信中は先に教えておく
+        MINIGAME_ARMOR.PrepareSystem(this);
+
         // 対応する部品（武士の運動データ）を持っているか → 角度補正・速度制限の緩和
         bool armored = MINIGAME_ARMOR.Check(this);
 
@@ -363,6 +369,9 @@ public class COOKING_GAME : MiniGame
 
         //ミニゲーム終了フラグ（クリアなら true、失敗なら false）
         FinishMiniGame(isClear);
+
+        // クリア扱いになったので、点数を渡す
+        if (isClear) SetScore(m_pendingScore);
     }
 
     void UpdateRestText()

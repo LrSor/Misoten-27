@@ -42,6 +42,11 @@ public class GRAFFITI_WALL : MonoBehaviour
     [SerializeField]
     private Texture[] m_pictureTextures;
 
+    [Header("演出")]
+    [Tooltip("ふき取る演出・泡など（GRAFFITI_FX）。空欄なら絵がパッと切りかわる")]
+    [SerializeField]
+    private GRAFFITI_FX m_fx;
+
     private MaterialPropertyBlock m_pictureBlock;
     private int m_pictureIndex = -1;
 
@@ -79,6 +84,8 @@ public class GRAFFITI_WALL : MonoBehaviour
     // 最初の汚れた状態に戻す
     public void ResetWall()
     {
+        if (m_fx != null) m_fx.ResetFx();
+
         m_targetRate = 0f;
         m_rate = 0f;
         ApplyColor();
@@ -104,7 +111,13 @@ public class GRAFFITI_WALL : MonoBehaviour
             return;
         }
 
+        // 汚れが落ちたとき（絵が先に進んだとき）は、前の絵からふき取るように入れかえる
+        Texture previous = m_pictureIndex >= 0 && m_pictureIndex < m_pictureTextures.Length ? m_pictureTextures[m_pictureIndex] : null;
+        bool isWipe = m_fx != null && previous != null && index > m_pictureIndex;
+
         m_pictureIndex = index;
+
+        if (isWipe) m_fx.Wipe(previous);
 
         if (m_pictureBlock == null)
         {

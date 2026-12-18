@@ -376,6 +376,7 @@ public class SALVAGE_TACKLE : MonoBehaviour
         }
 
         UpdateRod();
+        UpdateCrank();
         UpdateLine();
     }
 
@@ -407,6 +408,100 @@ public class SALVAGE_TACKLE : MonoBehaviour
         {
             m_rodTip.localPosition = m_rodModelTip;
         }
+
+        SetupCrank(rod.transform);
+    }
+
+    //==================================================
+    // リールのハンドルを回す（巻いた分だけ回る）
+    //==================================================
+
+    [Header("リールのハンドル")]
+    [Tooltip("最後まで巻いたときに、ハンドルが何回転するか")]
+    [SerializeField] private float m_crankTurns = 15f;
+
+    [Tooltip("回るハンドルの部品の名前（竿のモデルの中の名前）")]
+    [SerializeField] private string[] m_crankPartNames = { "Crank_Arm", "Crank_Knob" };
+
+    [Tooltip("ハンドルが回る中心の部品の名前（リールの軸のふた）")]
+    [SerializeField] private string m_crankCenterName = "Reel_Spool_Cap";
+
+    private Transform m_crankRod;
+    private Transform[] m_crankParts = new Transform[0];
+    private Vector3[] m_crankPositions = new Vector3[0];
+    private Quaternion[] m_crankRotations = new Quaternion[0];
+    private Vector3 m_crankPivot;
+    private float m_crankAngle;
+    private float m_crankLastProgress;
+
+    void SetupCrank(Transform rod)
+    {
+        var parts = new System.Collections.Generic.List<Transform>();
+
+        foreach (string name in m_crankPartNames)
+        {
+            Transform part = FindChildDeep(rod, name);
+            if (part != null) parts.Add(part);
+        }
+
+        m_crankRod = rod;
+        m_crankParts = parts.ToArray();
+        m_crankPositions = new Vector3[m_crankParts.Length];
+        m_crankRotations = new Quaternion[m_crankParts.Length];
+
+        for (int i = 0; i < m_crankParts.Length; i++)
+        {
+            m_crankPositions[i] = m_crankParts[i].localPosition;
+            m_crankRotations[i] = m_crankParts[i].localRotation;
+        }
+
+        // 回る中心：リールの軸のふたの見た目の真ん中（竿のモデルから見た位置）
+        Transform center = FindChildDeep(rod, m_crankCenterName);
+        Renderer centerRenderer = center != null ? center.GetComponentInChildren<Renderer>() : null;
+        m_crankPivot = centerRenderer != null ? rod.InverseTransformPoint(centerRenderer.bounds.center) : Vector3.zero;
+    }
+
+    void UpdateCrank()
+    {
+        if (m_crankRod == null || m_crankParts.Length == 0) return;
+
+        // 巻いている間は、巻いた分だけ回す
+        if (m_state == STATE.REEL)
+        {
+            m_crankAngle += Mathf.Max(0f, m_progress - m_crankLastProgress) * m_crankTurns * 360f;
+            m_crankLastProgress = m_progress;
+        }
+        else
+        {
+            m_crankLastProgress = 0f;
+        }
+
+        // 竿のモデルの横の軸（リールの軸）のまわりに回す
+        Quaternion q = Quaternion.AngleAxis(m_crankAngle, Vector3.right);
+
+        for (int i = 0; i < m_crankParts.Length; i++)
+        {
+            Transform part = m_crankParts[i];
+            if (part == null) continue;
+
+            Transform parent = part.parent;
+            Vector3 baseInRod = m_crankRod.InverseTransformPoint(parent.TransformPoint(m_crankPositions[i]));
+            Vector3 rotated = m_crankPivot + q * (baseInRod - m_crankPivot);
+            part.localPosition = parent.InverseTransformPoint(m_crankRod.TransformPoint(rotated));
+
+            Quaternion rodToParent = Quaternion.Inverse(parent.rotation) * m_crankRod.rotation;
+            part.localRotation = rodToParent * q * Quaternion.Inverse(rodToParent) * m_crankRotations[i];
+        }
+    }
+
+    static Transform FindChildDeep(Transform parent, string name)
+    {
+        foreach (Transform child in parent.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name == name) return child;
+        }
+
+        return null;
     }
 
     // 釣れる物：仮の箱を隠して、モデルを全部出しておく（使う物だけ表示する）

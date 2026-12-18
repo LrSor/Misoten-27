@@ -109,6 +109,9 @@ public class SALVAGE_GAME : MiniGame
     private float m_armorReelTurnsRate = 0.65f;
 
     private bool m_armored;
+    // クリアしたときの点数（終わるとき＝クリア扱いになってから渡す）
+    //   高橋さんの MiniGame は、FinishMiniGame(true) で「クリア」になる前に SetScore すると 0 点になるため
+    private int m_pendingScore;
 
     float ChanceTime
     {
@@ -254,6 +257,9 @@ public class SALVAGE_GAME : MiniGame
 
     public override void Activate()
     {
+        // 高橋さんの MiniGame.Activate が「遊んでいるプレイヤー」を使うので、通信中は先に教えておく
+        MINIGAME_ARMOR.PrepareSystem(this);
+
         //基底クラス内処理(フラグやミニゲーム用オブジェクトの初期化)
         base.Activate();
 
@@ -564,6 +570,9 @@ public class SALVAGE_GAME : MiniGame
 
                     //ミニゲーム終了フラグ（クリア）
                     FinishMiniGame(true);
+
+                    // クリア扱いになったので、点数を渡す
+                    SetScore(m_pendingScore);
                 }
                 break;
         }
@@ -766,7 +775,7 @@ public class SALVAGE_GAME : MiniGame
         }
 
         //ゲームクリア：スコアを渡す
-        SetScore(CalculateScore());
+        m_pendingScore = CalculateScore();
 
 
         SetZoom(m_normalFov, 0f);
