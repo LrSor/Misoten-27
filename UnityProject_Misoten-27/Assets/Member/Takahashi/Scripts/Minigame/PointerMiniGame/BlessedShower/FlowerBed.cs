@@ -83,8 +83,8 @@ public class FlowerBed : MiniGameObject
     //オブジェクト終了関数
     public override void Deactivate()
     {
-        m_flowerBlessed.SetActive(false);
-        m_flowerWither.SetActive(true);
+        //m_flowerBlessed.SetActive(false);
+        //m_flowerWither.SetActive(true);
 
         m_progressBar.DeleteCaution();
     }
