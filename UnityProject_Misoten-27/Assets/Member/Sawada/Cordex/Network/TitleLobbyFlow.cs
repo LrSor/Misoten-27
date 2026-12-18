@@ -17,7 +17,7 @@ namespace Sawada.Cordex
     {
         public const string TitleScene = "Title_Kari";
         public const string LobbyScene = "PlayerLobby";
-        public const string GameScene = "Game_11_26_02";
+        public const string GameScene = "SawadaGame_PresentationMKII";
         const string Protocol = "SawadaTitleLobby/3";
 
         // ===== 鈴木追加：シーン名を Inspector で差し替えられるようにする =====

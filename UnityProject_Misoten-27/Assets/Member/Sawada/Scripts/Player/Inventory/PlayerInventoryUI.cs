@@ -13,7 +13,7 @@ public class PlayerInventoryUI : MonoBehaviour
 {
     private Inventory m_playerInventory;
 
-    [SerializeField] private List<GameObject> m_frontUIList;
+    private readonly List<Image> m_backImages = new();
 
     [SerializeField] private List<Camera> m_itemPreviewCameraList;
     readonly List<RenderTexture> m_networkTextures = new();
@@ -31,16 +31,16 @@ public class PlayerInventoryUI : MonoBehaviour
             scaler.matchWidthOrHeight = 1f;
         }
         var children = display.GetComponentsInChildren<Transform>(true);
-        m_frontUIList = new List<GameObject>();
+        m_backImages.Clear();
         for (int i = 0; i < m_itemPreviewCameraList.Count; i++)
         {
-            var front = children.FirstOrDefault(t => t.name == "front" + (i + 1));
+            var back = children.FirstOrDefault(t => t.name == "back" + (i + 1))?.GetComponent<Image>();
             var slot = children.FirstOrDefault(t => t.name == "slot" + (i + 1));
             var image = slot != null ? slot.GetComponent<RawImage>() : null;
             var camera = m_itemPreviewCameraList[i];
-            if (front == null || image == null || camera == null)
+            if (back == null || image == null || camera == null)
                 throw new System.InvalidOperationException("PlayerDisplay preview slot references are missing");
-            m_frontUIList.Add(front.gameObject);
+            m_backImages.Add(back);
             // Separate runtime textures prevent slots and participants from overwriting each other.
             var texture = camera.targetTexture != null ? new RenderTexture(camera.targetTexture)
                 : new RenderTexture(256, 256, 24);
@@ -75,34 +75,26 @@ public class PlayerInventoryUI : MonoBehaviour
         m_playerInventory = GetComponent<Inventory>();
     }
 
-    // 特定のm_frontをOFF それ以外をONにする
-    public void SetFrontUI(int index)
+    // 選択中の背景は白、未選択は #737373 にする
+    public void UpdateArmorSelectionColor(int index)
     {
-        for (int i = 0; i < m_frontUIList.Count; i++)
+        Color unselectedColor = new Color32(115, 115, 115, 255);
+        for (int i = 0; i < m_backImages.Count; i++)
         {
-            m_frontUIList[i].SetActive(index != i);
-        }
-    }
-
-    // 全m_frontをONにする
-    public void SetAllFrontUION()
-    {
-        for (int i = 0; i < m_frontUIList.Count; i++)
-        {
-            m_frontUIList[i].SetActive(true);
+            m_backImages[i].color = i == index ? Color.white : unselectedColor;
         }
     }
 
     // アーマーの表示を更新する
     public void UpdateArmorDisplay(int index, BaseArmorSO armor)
     {
-        if (index < 0 || index >= m_frontUIList.Count) return;
+        if (index < 0 || index >= m_itemPreviewCameraList.Count) return;
 
         // armorの情報をUIに反映する
         if (armor != null)
         {
             // 位置調整
-            GameObject itemPreview = Instantiate(armor.m_KARI_icon, m_itemPreviewCameraList[index].transform);
+            GameObject itemPreview = Instantiate(armor.m_wardrobeIcon, m_itemPreviewCameraList[index].transform);
             itemPreview.transform.localPosition = new Vector3(0, 0, 5);
 
             int previewLayer = LayerMask.NameToLayer("ItemPreview");

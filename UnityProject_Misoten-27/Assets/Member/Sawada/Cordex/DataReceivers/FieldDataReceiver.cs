@@ -55,8 +55,8 @@ namespace Sawada.Cordex
                 display = null;
             }
             var data = Data;
-            if (data == null || data.m_KARI_icon == null) return;
-            display = Instantiate(data.m_KARI_icon, transform);
+            if (data == null || data.m_wardrobeIcon == null) return;
+            display = Instantiate(data.m_wardrobeIcon, transform);
             display.name = "Data display";
             display.transform.localPosition = displayOffset;
             display.transform.localRotation = Quaternion.identity;

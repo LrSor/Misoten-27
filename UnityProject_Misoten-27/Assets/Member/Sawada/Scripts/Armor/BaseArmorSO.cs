@@ -5,7 +5,7 @@ using System.Collections.Generic;
 public class BaseArmorSO : ScriptableObject
 {
     [Header("モデル")]
-    public GameObject m_KARI_icon;
+    public GameObject m_wardrobeIcon;
     public List<GameObject> m_temporaryOutfit;
 
     [Header("服に反映する色合い")]

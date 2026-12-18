@@ -21,6 +21,15 @@ public sealed class JoyconInputBridge : MonoBehaviour
     private Joycon m_source;
     public Joycon Source => m_source;
     private Gamepad m_virtualPad;
+    internal Gamepad VirtualPad => m_virtualPad;
+    // テスト画面ではPlayerInput の有効化前に専用パッドを用意する。
+    internal void PrepareTestPad()
+    {
+        m_joyconIndex = 0;
+        m_sprintButton = Joycon.Button.SL;
+        m_swapButton = Joycon.Button.SR;
+        m_virtualPad ??= InputSystem.AddDevice<Gamepad>("JoyconVirtualGamepad");
+    }
     private bool m_previousAutoSwitch;
     private string m_previousScheme;
     private InputDevice[] m_previousDevices;
@@ -106,6 +115,19 @@ public sealed class JoyconInputBridge : MonoBehaviour
                 : new Vector2(raw[1], -raw[0]);
 
         var state = new GamepadState { leftStick = Vector2.ClampMagnitude(move, 1f) };
+        if (horizontalGrip)
+        {
+            // SL・SR を上にしたときの位置に合わせ、左 Joy-Con は反時計回り、右は時計回りに変換する。
+            bool useLeftFlag = source.isLeft;
+            state = state.WithButton(GamepadButton.North, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_RIGHT : Joycon.Button.DPAD_LEFT));
+            state = state.WithButton(GamepadButton.South, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_LEFT : Joycon.Button.DPAD_RIGHT));
+            state = state.WithButton(GamepadButton.West, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_UP : Joycon.Button.DPAD_DOWN));
+            state = state.WithButton(GamepadButton.East, source.GetButton(useLeftFlag ? Joycon.Button.DPAD_DOWN : Joycon.Button.DPAD_UP));
+            // 横持ちでは L/R と ZL/ZR を、SL・SR と独立した入力として渡す。
+            state.leftTrigger = source.GetButton(Joycon.Button.SHOULDER_1) ? 1f : 0f;
+            state.rightTrigger = source.GetButton(Joycon.Button.SHOULDER_2) ? 1f : 0f;
+        }
+
         state = state.WithButton(GamepadButton.LeftShoulder, source.GetButton(sprintButton));
         return state.WithButton(GamepadButton.RightShoulder, source.GetButton(swapButton));
     }
@@ -130,7 +152,7 @@ public sealed class JoyconInputBridge : MonoBehaviour
         Owners.Add(source, this);
         // 仮想デバイスの追加前に、Control Scheme の自動切り替えを停止します。
         m_playerInput.neverAutoSwitchControlSchemes = true;
-        m_virtualPad = InputSystem.AddDevice<Gamepad>("JoyconVirtualGamepad");
+        m_virtualPad ??= InputSystem.AddDevice<Gamepad>("JoyconVirtualGamepad");
         PairDevices();
     }
 

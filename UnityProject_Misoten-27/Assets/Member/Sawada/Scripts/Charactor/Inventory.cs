@@ -56,7 +56,7 @@ public class Inventory : MonoBehaviour
     {
         if (index < 0 || index >= m_armorSlots.Count) return;
         m_currentArmorIndex = index;
-        m_playerInventoryUI?.SetFrontUI(index);
+        m_playerInventoryUI?.UpdateArmorSelectionColor(index);
         m_characterAmorController.FitArmor(m_armorSlots[index]);
     }
 
@@ -112,7 +112,7 @@ public class Inventory : MonoBehaviour
         if (m_currentArmorIndex < 0) m_currentArmorIndex = m_armorSlots.Count - 1;
 
         // UI更新
-        m_playerInventoryUI?.SetFrontUI(m_currentArmorIndex);
+        m_playerInventoryUI?.UpdateArmorSelectionColor(m_currentArmorIndex);
 
         // 仮 上に出す   本番は着る
         m_characterAmorController.FitArmor(m_armorSlots[m_currentArmorIndex]);
@@ -124,7 +124,7 @@ public class Inventory : MonoBehaviour
         if (m_armorSlots.Count <= m_currentArmorIndex) m_currentArmorIndex = 0;
 
         // UI更新
-        m_playerInventoryUI?.SetFrontUI(m_currentArmorIndex);
+        m_playerInventoryUI?.UpdateArmorSelectionColor(m_currentArmorIndex);
 
         // 仮 上に出す   本番は着る
         m_characterAmorController.FitArmor(m_armorSlots[m_currentArmorIndex]);
@@ -145,8 +145,8 @@ public class Inventory : MonoBehaviour
         // 上書き
         OverrideCurrentArmor(newArmor);
 
-        // m_frontをON
-        m_playerInventoryUI?.SetFrontUI(m_currentArmorIndex);
+        // 選択中の背景色を更新
+        m_playerInventoryUI?.UpdateArmorSelectionColor(m_currentArmorIndex);
 
         // 仮 上に出す   本番は着る
         m_characterAmorController.FitArmor(m_armorSlots[m_currentArmorIndex]);
