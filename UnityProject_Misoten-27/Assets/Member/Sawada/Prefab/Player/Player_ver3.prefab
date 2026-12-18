@@ -504,9 +504,9 @@ Transform:
   - {fileID: 967473392250487422}
   - {fileID: 1932654678612201141}
   - {fileID: 5144363086031808526}
+  - {fileID: 7934360292901300267}
   - {fileID: 8720190173811287601}
   - {fileID: 3463289297606873965}
-  - {fileID: 7934360292901300267}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &196287228372245874
@@ -1213,8 +1213,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7941768632781059605}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.024577532, y: 0.9557649, z: -0.08361862, w: -0.28092238}
-  m_LocalPosition: {x: 3.1173549, y: 11.855842, z: -8.15514}
+  m_LocalRotation: {x: 0.08715578, y: 0, z: 0, w: 0.9961947}
+  m_LocalPosition: {x: 0, y: 2.6558423, z: -5.761125}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1302,7 +1302,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 1
+  m_RenderPostProcessing: 0
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
