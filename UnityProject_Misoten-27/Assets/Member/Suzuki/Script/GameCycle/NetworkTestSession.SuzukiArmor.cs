@@ -78,3 +78,27 @@ namespace Sawada.Cordex
         }
     }
 }
+
+namespace Sawada.Cordex
+{
+    //==================================================
+    // 澤田さんの NetworkTestSession に「このミニゲームを遊んでいる人のキャラ」を聞く窓口を足す
+    // （高橋さんの MiniGameSystem に、遊んでいるプレイヤーを教えるため）
+    //==================================================
+    public sealed partial class NetworkTestSession
+    {
+        public GameObject SuzukiGetMiniGamePlayerAvatar(MiniGame game)
+        {
+            if (game == null) return null;
+
+            foreach (var slot in m_miniGames)
+            {
+                if (slot == null || slot.m_game != game || slot.m_state == null) continue;
+
+                return avatars.TryGetValue(slot.m_state.m_player, out GameObject avatar) ? avatar : null;
+            }
+
+            return null;
+        }
+    }
+}

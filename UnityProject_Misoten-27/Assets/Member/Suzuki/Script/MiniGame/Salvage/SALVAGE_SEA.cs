@@ -9,6 +9,8 @@ using UnityEngine;
 // ・仮の海（このオブジェクトの見た目）は隠す
 // ・うき・落とし物は SALVAGE_TACKLE が GetHeight で波の高さに合わせる
 // ・カメラに映っていないときは計算しない（重くならないように）
+// ・「フィールドの海」（澤田さんの WindFoamOceanSurface）を指定したときは
+//   自分では海を作らず、その海と同じ計算で波の高さを返す
 //==================================================
 public class SALVAGE_SEA : MonoBehaviour
 {
@@ -27,6 +29,10 @@ public class SALVAGE_SEA : MonoBehaviour
         [Tooltip("進む速さ（m/秒）")]
         public float m_speed = 2f;
     }
+
+    [Header("フィールドの海を使う（指定したら下の設定は使わない）")]
+    [Tooltip("澤田さんの WindFoamOceanSurface が付いた海。空なら自前の海を作る")]
+    [SerializeField] private Transform m_fieldOcean;
 
     [Header("海面の広さ")]
     [Tooltip("海面の真ん中（この海の親から見た位置）。Y が海面の高さ")]
@@ -63,6 +69,13 @@ public class SALVAGE_SEA : MonoBehaviour
     private Vector3[] m_base;
     private Vector3[] m_vertices;
 
+    // フィールドの海の波の設定（WindFoamOceanSurface から読み取る）
+    private bool m_useField;
+    private Vector2 m_fieldDirection = new Vector2(0f, 1f);
+    private float m_fieldSpeed = 0.6f;
+    private float m_fieldWaveHeight = 0.2f;
+    private float m_fieldWavelength = 18f;
+
     void Awake()
     {
         // 仮の海は隠す
@@ -71,7 +84,51 @@ public class SALVAGE_SEA : MonoBehaviour
             renderer.enabled = false;
         }
 
+        if (m_fieldOcean != null)
+        {
+            m_useField = true;
+            m_surface = m_fieldOcean;
+            ReadFieldSettings();
+            return;
+        }
+
         CreateSurface();
+    }
+
+    // フィールドの海の設定値を読み取る（澤田さんのスクリプトは変更しない）
+    void ReadFieldSettings()
+    {
+        foreach (MonoBehaviour component in m_fieldOcean.GetComponents<MonoBehaviour>())
+        {
+            if (component == null || component.GetType().Name != "WindFoamOceanSurface") continue;
+
+            System.Type type = component.GetType();
+            float direction = ReadFloat(component, type, "direction", 0f);
+            float angle = direction * Mathf.Deg2Rad;
+            m_fieldDirection = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+            m_fieldSpeed = ReadFloat(component, type, "speed", m_fieldSpeed);
+            m_fieldWaveHeight = ReadFloat(component, type, "waveHeight", m_fieldWaveHeight);
+            m_fieldWavelength = Mathf.Max(4f, ReadFloat(component, type, "wavelength", m_fieldWavelength));
+            return;
+        }
+
+        Debug.LogWarning("[SALVAGE_SEA] フィールドの海に WindFoamOceanSurface が見つかりません。初期値で波を計算します。");
+    }
+
+    static float ReadFloat(object target, System.Type type, string name, float fallback)
+    {
+        var field = type.GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        if (field == null || field.FieldType != typeof(float)) return fallback;
+        return (float)field.GetValue(target);
+    }
+
+    // フィールドの海（WindFoamOcean.shader）と同じ式で、波の高さを求める
+    float FieldWaveHeight(Vector3 worldPosition)
+    {
+        float time = Time.timeSinceLevelLoad;
+        float distance = worldPosition.x * m_fieldDirection.x + worldPosition.z * m_fieldDirection.y;
+        float phase = (distance - time * m_fieldSpeed) * 2f * Mathf.PI / m_fieldWavelength;
+        return m_fieldWaveHeight * 0.5f * (Mathf.Sin(phase) * 0.8f + Mathf.Sin(phase * 2f + 0.6f) * 0.2f);
     }
 
     void CreateSurface()
@@ -143,6 +200,8 @@ public class SALVAGE_SEA : MonoBehaviour
 
     void LateUpdate()
     {
+        if (m_useField) return;
+
         // カメラに映っていないときは計算しない
         if (m_renderer == null || !m_renderer.isVisible) return;
 
@@ -194,6 +253,8 @@ public class SALVAGE_SEA : MonoBehaviour
     // その場所（ワールド座標）の、海面の基準からの波の高さ（m）
     public float GetHeight(Vector3 worldPosition)
     {
+        if (m_useField) return FieldWaveHeight(worldPosition);
+
         if (m_surface == null) return 0f;
 
         Vector3 local = m_surface.InverseTransformPoint(worldPosition);
@@ -203,5 +264,6 @@ public class SALVAGE_SEA : MonoBehaviour
     void OnDestroy()
     {
         if (m_mesh != null) Destroy(m_mesh);
+        m_mesh = null;
     }
 }

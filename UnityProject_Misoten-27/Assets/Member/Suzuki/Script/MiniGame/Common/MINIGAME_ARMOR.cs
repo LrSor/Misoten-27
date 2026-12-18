@@ -14,6 +14,24 @@ public static class MINIGAME_ARMOR
 {
     static NetworkTestSession s_session;
 
+    // 高橋さんの MiniGame.Activate は、MiniGameSystem の「遊んでいるプレイヤー」で部品を調べる
+    // （いなければエラーで止まる）。通信中は入れておかれないことがあるので、遊んでいる人のキャラを先に入れておく
+    public static void PrepareSystem(MiniGame game)
+    {
+        if (game == null || !game.IsNetworkControlled || !game.IsNetworkAuthority) return;
+
+        MiniGameSystem system = game.GetComponent<MiniGameSystem>();
+        if (system == null) return;
+
+        if (s_session == null)
+        {
+            s_session = Object.FindFirstObjectByType<NetworkTestSession>();
+        }
+
+        GameObject avatar = s_session != null ? s_session.SuzukiGetMiniGamePlayerAvatar(game) : null;
+        if (avatar != null) system.SetPlayerObject(avatar);
+    }
+
     public static bool Check(MiniGame game)
     {
         if (game == null) return false;
