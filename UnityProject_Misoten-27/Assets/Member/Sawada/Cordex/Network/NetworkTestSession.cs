@@ -1062,7 +1062,8 @@ namespace Sawada.Cordex
             }
             foreach (var p in states.Values)
             {
-                if (!avatars.TryGetValue(p.id, out var avatar))
+                bool spawnFlag = !avatars.TryGetValue(p.id, out var avatar);
+                if (spawnFlag)
                 {
                     if (playerPrefab == null) { StopSession("Player prefab reference is missing"); return; }
                     avatar = CreateAvatar(p.id);
@@ -1123,6 +1124,10 @@ namespace Sawada.Cordex
                 if (!hosting && p.armor != null)
                     inventories[p.id].ApplyNetworkInventory(p.selectedArmor,
                         p.armor.Select(a => a == 0 ? null : armorCatalog[a - 1]).ToArray());
+
+                // Initial equipment, including a late joiner's snapshot, is not a costume change.
+                if (spawnFlag && bodies[p.id].TryGetComponent<CharacterAmorController>(out var armorController))
+                    armorController.EnableChangeEffect();
             }
         }
 
@@ -1247,7 +1252,8 @@ namespace Sawada.Cordex
                     || script is PlayerSwapController || script is Player_Swap || script is Player_SwapIdle
                     || (script is StateMachine && (script.GetComponent<PlayerMoveController>() != null
                         || script.GetComponent<PlayerSwapController>() != null));
-                script.enabled = renderScript || (owned && (cameraScript || script is JoyconInputBridge))
+                script.enabled = renderScript
+                    || (owned && (cameraScript || script is JoyconInputBridge || script is WIND_MANAGER))
                     || (hosting && movementScript);
             }
             if (owned && !hosting)

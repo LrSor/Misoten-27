@@ -13,6 +13,7 @@ public class GameTimeManager : BaseManager<GameTimeManager>
     public bool HasEnded { get; private set; }
 
     public float GameTimer => m_timer;
+    public float CountdownProgress => Mathf.InverseLerp(m_time, 0f, m_timer);
     public bool IsCountdownPaused => !m_countDownFlag;
     public float GameTimeScale
     {

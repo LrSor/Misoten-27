@@ -14,6 +14,10 @@ namespace Sawada.Cordex
         [Tooltip("0 = 00:00, 1 = 23:59. Changes are previewed in Edit Mode.")]
         [FormerlySerializedAs("timeOfDay"), Range(0f, 1f)] public float m_timeOfDay = 720f / 1439f;
 
+        [Header("Countdown end time (24h)")]
+        [SerializeField, Range(0, 23)] int m_endHour = 20;
+        [SerializeField, Range(0, 59)] int m_endMinute;
+
         [Tooltip("Brightness of the stars and Milky Way at night.")]
         [Range(0f, 3f)] public float m_starBrightness = 1f;
 
@@ -43,6 +47,7 @@ namespace Sawada.Cordex
         [InspectorName("風向き（度）"), Range(0f, 360f)] public float m_cloudWindAngle = 25f;
         [InspectorName("雲の形が変わる速さ"), Range(0f, 0.03f)] public float m_cloudEvolutionSpeed = 0.004f;
 
+        float? m_startTime;
         float m_appliedTime = -1f;
         float m_appliedStarBrightness = -1f;
         Vector2 m_appliedSkyColors;
@@ -51,11 +56,25 @@ namespace Sawada.Cordex
         Vector3 m_appliedCloudMotion;
         Material m_appliedSky;
 
+        public int ClockMinutes => Mathf.RoundToInt(Mathf.Clamp01(m_timeOfDay) * 1439f);
+
+        public void SetCountdownProgress(float progress)
+        {
+            // All player displays share the same starting time, even when enabled mid-match.
+            m_startTime ??= Mathf.Clamp01(m_timeOfDay);
+            float start = m_startTime.Value;
+            float end = Mathf.Max(start, (m_endHour * 60 + m_endMinute) / 1439f);
+            float time = Mathf.Lerp(start, end, progress);
+            if (m_timeOfDay == time) return;
+            m_timeOfDay = time;
+            ApplyTime();
+        }
+
         public string ClockTime
         {
             get
             {
-                int minutes = Mathf.RoundToInt(Mathf.Clamp01(m_timeOfDay) * 1439f);
+                int minutes = ClockMinutes;
                 return $"{minutes / 60:00}:{minutes % 60:00}";
             }
         }
@@ -104,7 +123,7 @@ namespace Sawada.Cordex
             var sky = RenderSettings.skybox;
             if (sky != null && (sky.shader.name == "Skybox/Procedural" || sky.shader.name == "Sawada/Procedural Milky Way"))
             {
-                sky.SetFloat("_Exposure", Mathf.Lerp(0.025f, 1.3f, daylight));
+                sky.SetFloat("_Exposure", Mathf.Lerp(0.15f, 1.3f, daylight));
                 if (sky.HasProperty("g_skyColorStrength"))
                 {
                     float twilight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.5f, Mathf.Abs(elevation)));

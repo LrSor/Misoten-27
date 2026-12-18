@@ -451,6 +451,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Q07_Yard
       objectReference: {fileID: 0}
+    - target: {fileID: 2216274869438974649, guid: f94186b894c7db04989aa9a0c416620e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4612158849897902173, guid: f94186b894c7db04989aa9a0c416620e, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -557,6 +561,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 33017204708e3f94ca0665d2e310e61a, type: 3}
+--- !u!1001 &7905142119924758006
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.36
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 4.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 9.36
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.38268343
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9238795
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 135
+      objectReference: {fileID: 0}
+    - target: {fileID: 703982369718661303, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5172103636601227916, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
+      propertyPath: m_Name
+      value: WindManager
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4271d955d0ab67443b0059d150909f64, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -565,3 +626,4 @@ SceneRoots:
   - {fileID: 1537408233}
   - {fileID: 6965626067888677903}
   - {fileID: 5688164189311357447}
+  - {fileID: 7905142119924758006}

@@ -10,14 +10,13 @@ public class DisplayTimer : MonoBehaviour
     [SerializeField] Image[] m_index;
     [SerializeField] Image[] m_time;
 
-    SIMPLE_SKY_TIME m_defaultSky;
     int m_displayedSeconds;
-    float m_displayedTime;
+    int m_displayedMinutes;
 
     void OnEnable()
     {
         m_displayedSeconds = -1;
-        m_displayedTime = float.NaN;
+        m_displayedMinutes = -1;
         if (m_skyTime == null)
         {
             var skies = FindObjectsByType<SIMPLE_SKY_TIME>(FindObjectsSortMode.None);
@@ -30,6 +29,9 @@ public class DisplayTimer : MonoBehaviour
         var manager = GameTimeManager.Instance;
         if (manager != null)
         {
+            if (m_skyTime != null)
+                m_skyTime.SetCountdownProgress(manager.CountdownProgress);
+
             int seconds = Mathf.Clamp(Mathf.CeilToInt(manager.GameTimer), 0, 599);
             if (seconds != m_displayedSeconds)
             {
@@ -40,12 +42,13 @@ public class DisplayTimer : MonoBehaviour
             }
         }
 
-        if (m_skyTime == null || m_skyTime.m_timeOfDay == m_displayedTime) return;
-        m_displayedTime = m_skyTime.m_timeOfDay;
-        string clock = m_skyTime.ClockTime;
-        m_time[0].sprite = m_digits[clock[0] - '0'];
-        m_time[1].sprite = m_digits[clock[1] - '0'];
-        m_time[2].sprite = m_digits[clock[3] - '0'];
-        m_time[3].sprite = m_digits[clock[4] - '0'];
+        if (m_skyTime == null || m_skyTime.ClockMinutes == m_displayedMinutes) return;
+        m_displayedMinutes = m_skyTime.ClockMinutes;
+        int hours = m_displayedMinutes / 60;
+        int minutes = m_displayedMinutes % 60;
+        m_time[0].sprite = m_digits[hours / 10];
+        m_time[1].sprite = m_digits[hours % 10];
+        m_time[2].sprite = m_digits[minutes / 10];
+        m_time[3].sprite = m_digits[minutes % 10];
     }
 }

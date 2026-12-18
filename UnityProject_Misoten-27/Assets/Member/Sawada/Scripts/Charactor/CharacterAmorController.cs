@@ -5,7 +5,12 @@ public class CharacterAmorController : MonoBehaviour
     [SerializeField] private Transform m_parent;
     [SerializeField, Tooltip("未設定時は自身または親の Model/Wardrobe/TemporaryOutfit を使用します。")]
     private Transform m_temporaryOutfit;
+    [SerializeField] private BaseArmorSO m_defaultArmorSO;
+    [SerializeField] private ParticleSystem m_changeEffect;
+    private bool m_playChangeEffectFlag;
     private BaseArmorSO m_currentArmorSO;
+
+    public void EnableChangeEffect() => m_playChangeEffectFlag = true;
 
     // 同じ装備を再適用した場合も、反映が完了するたびに通知する。
     public event System.Action ArmorApplied;
@@ -16,7 +21,8 @@ public class CharacterAmorController : MonoBehaviour
         BaseArmorSO oldArmorSO = m_currentArmorSO;
         m_currentArmorSO = armorSO;
 
-        ReplaceTemporaryOutfit(armorSO);
+        BaseArmorSO outfit = armorSO != null ? armorSO : m_defaultArmorSO;
+        ReplaceTemporaryOutfit(outfit);
 
         // 子オブジェクト削除
         if (m_parent != null && m_parent != m_temporaryOutfit)
@@ -29,6 +35,13 @@ public class CharacterAmorController : MonoBehaviour
 
             if (armorSO != null && armorSO.m_wardrobeIcon != null)
                 Instantiate(armorSO.m_wardrobeIcon, m_parent);
+        }
+
+        if (m_playChangeEffectFlag && m_changeEffect != null &&
+            (oldArmorSO != null ? oldArmorSO : m_defaultArmorSO) != outfit)
+        {
+            m_changeEffect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            m_changeEffect.Play(true);
         }
 
         ArmorApplied?.Invoke();
