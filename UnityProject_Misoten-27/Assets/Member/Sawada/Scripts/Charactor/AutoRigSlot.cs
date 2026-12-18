@@ -55,7 +55,16 @@ namespace Sawada.Cordex
 #endif
         }
 #if UNITY_EDITOR
-        void EditorTick() { if (!Application.isPlaying) LateUpdate(); }
+        void EditorTick()
+        {
+            // An editor update already in progress can still invoke a removed callback.
+            if (this == null)
+            {
+                EditorApplication.update -= EditorTick;
+                return;
+            }
+            if (!Application.isPlaying && isActiveAndEnabled) LateUpdate();
+        }
 #endif
         void OnTransformChildrenChanged() { nextScan = 0; }
         void OnTransformParentChanged() { nextScan = 0; }
