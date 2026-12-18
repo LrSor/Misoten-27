@@ -1897,6 +1897,7 @@ MonoBehaviour:
   m_camera: {fileID: 1251193669416955294}
   m_stageCount: 4
   m_swingsPerStage: 12
+  m_armorSwingsRate: 0.65
   m_timeLimit: 0
   m_finishWaitTime: 1.5
   m_fovByStage:

@@ -590,7 +590,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '--'
+  m_text: --
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
   m_sharedMaterial: {fileID: -3796845215152662902, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
@@ -1060,7 +1060,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '--'
+  m_text: --
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
   m_sharedMaterial: {fileID: -3796845215152662902, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
@@ -1148,8 +1148,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2130000020}
   - component: {fileID: 921892676}
+  - component: {fileID: 2130000020}
   - component: {fileID: 921892675}
   - component: {fileID: 921892674}
   - component: {fileID: 921892673}
@@ -2210,7 +2210,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '--'
+  m_text: --
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
   m_sharedMaterial: {fileID: -3796845215152662902, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
@@ -2484,7 +2484,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '--'
+  m_text: --
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
   m_sharedMaterial: {fileID: -3796845215152662902, guid: f332dfbfa934b634bb7e403d4e4d8e40, type: 2}
@@ -2649,8 +2649,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ef73c01adeb64791a6bff6e994900966, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   exitButton: {fileID: 703569257}
   ranks:
   - {fileID: 621909215}

@@ -42,13 +42,15 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     [SerializeField, Min(0f)]
     private float m_fastTestSpeed = 2f;
 
-    [Header("右Joy-Conの水平かき混ぜ")]
+    [Header("Joy-Conの水平かき混ぜ")]
+    [Tooltip("右Joy-Conのセンサーが使えないときは、左Joy-Conでかき混ぜる")]
+    [SerializeField] private bool m_allowLeftJoyconFlag;
     [Tooltip("反応させる横加速度の下限（G）")]
     [SerializeField, Min(0.005f)] private float m_minCircleAcceleration = 0.025f;
     [SerializeField] private bool m_invertJoyconDirection;
 
     private readonly LiuMatchaCircleTracker m_circle = new LiuMatchaCircleTracker();
-    private Joycon m_rightJoycon;
+    private Joycon m_activeJoycon;
     private LiuMatchaWhiskMotion m_whiskMotion;
 
     public float CurrentSpeed { get; private set; }
@@ -64,8 +66,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
 
     private void Update()
     {
-        var manager = JoyconManager.Instance;
-        if (manager != null && !manager.GetIsKeyboardPlay() && TryReadRightJoycon(manager))
+        if (TryReadJoycon(JoyconManager.Instance))
         {
             return;
         }
@@ -98,23 +99,33 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
         SetSpeed(speed);
     }
 
-    private bool TryReadRightJoycon(JoyconManager manager)
+    private bool TryReadJoycon(JoyconManager manager)
     {
-        Joycon right = manager.EnableIMU && manager.j != null
-            ? manager.j.Find(pad => pad != null && !pad.isLeft && pad.state == Joycon.state_.IMU_DATA_OK)
-            : null;
-        if (right != m_rightJoycon)
+        Joycon device = null;
+        if (manager != null && !manager.GetIsKeyboardPlay() && manager.EnableIMU && manager.j != null)
         {
-            m_circle.Reset();
-            m_rightJoycon = right;
+            // 左だけでも開始できる。両方からデータが届く場合は従来どおり右を使う。
+            device = manager.j.Find(pad => pad != null && !pad.isLeft && pad.state == Joycon.state_.IMU_DATA_OK);
+            if (device == null && m_allowLeftJoyconFlag)
+                device = manager.j.Find(pad => pad != null && pad.isLeft && pad.state == Joycon.state_.IMU_DATA_OK);
         }
 
-        if (right == null)
+        if (device != m_activeJoycon)
+        {
+            // 接続先が変わったときに、前のセンサーの向きから回転数を計算しない。
+            m_circle.Reset();
+            m_activeJoycon = device;
+            if (device != null && m_allowLeftJoyconFlag)
+                Debug.Log(device.isLeft ? "[抹茶] 左Joy-Conを使用" : "[抹茶] 右Joy-Conを使用", this);
+        }
+
+        if (device == null)
         {
             if (!m_keyboardTest) SetSpeed(0f);
             return false;
         }
-        float speed = m_circle.Sample(right.GetAccel(), Time.unscaledDeltaTime, m_minCircleAcceleration);
+
+        float speed = m_circle.Sample(device.GetAccel(), Time.unscaledDeltaTime, m_minCircleAcceleration);
         if (m_invertJoyconDirection)
             speed = -speed;
 
@@ -203,7 +214,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     private void OnDisable()
     {
         m_circle.Reset();
-        m_rightJoycon = null;
+        m_activeJoycon = null;
         CurrentSpeed = 0f;
         CurrentState = SpeedState.Stopped;
 

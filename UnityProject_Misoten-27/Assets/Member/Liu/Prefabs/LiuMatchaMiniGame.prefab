@@ -317,7 +317,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 455.3, y: 121.5}
+  m_SizeDelta: {x: 416, y: 224}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5397754835178652490
 CanvasRenderer:
@@ -360,7 +360,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u8336\u7B45\u3092\u69CB\u3048\u3088\u3046\uFF01\n\n\u53F3\u624B\u3067Joy-Con\u3092\u7E26\u306B\u6301\u3068\u3046\u3002\n\u5408\u56F3\u304C\u51FA\u305F\u3089\u3001\u8336\u7897\u306E\u4E0A\u3067\n\u6C34\u5E73\u306B\u5186\u3092\u63CF\u304F\u3088\u3046\u306B\u56DE\u305D\u3046\uFF01\n\n\u30AD\u30FC\u30DC\u30FC\u30C9\uFF1AZ\u30AD\u30FC\u3067\u6E96\u5099\u5B8C\u4E86"
+  m_Text: "\u8336\u7B45\u3092\u69CB\u3048\u3088\u3046\uFF01\n\nJoy-Con\u3092\u7E26\u306B\u6301\u3068\u3046\u3002\n\u5408\u56F3\u306E\u3042\u3068\u3001\u624B\u3092\u6C34\u5E73\u306B\u56DE\u305D\u3046\u3002\n\n\u6E96\u5099\u5B8C\u4E86\u3000\u5DE6\u306F L \uFF0F \u53F3\u306F R\n\u30AD\u30FC\u30DC\u30FC\u30C9\u306F Z \u3067\u6E96\u5099\u5B8C\u4E86"
 --- !u!1 &2023470161339765662
 GameObject:
   m_ObjectHideFlags: 0
@@ -433,6 +433,7 @@ MonoBehaviour:
   m_slowTestSpeed: 0.3
   m_normalTestSpeed: 1
   m_fastTestSpeed: 2
+  m_allowLeftJoyconFlag: 1
   m_minCircleAcceleration: 0.025
   m_invertJoyconDirection: 0
 --- !u!114 &7898701023242254066
@@ -611,7 +612,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 455.3, y: 256.7}
+  m_SizeDelta: {x: 416, y: 224}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1250714758708215728
 CanvasRenderer:
@@ -654,8 +655,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6975\u4E0A\u306E\u55AB\u8336\u5E97\n\n\u53F3\u624B\u3067Joy-Con\u3092\u7E26\u306B\u6301\u3061\u3001\n\u6C34\u5E73\u306B\u5186\u3092\u63CF\u3044\u3066\u62B9\u8336\u3092\u70B9\u3066\u3088\u3046\uFF01\n\u901F\u304F\u56DE\u3057\u3059\u304E\u308B\u3068\u3001\u8336\u7897\u304C\u5272\u308C\u308B\u3088\u3002\n\n\u30AD\u30FC\u30DC\u30FC\u30C9\uFF1A\u30B9\u30DA\u30FC\u30B9\u9577\u62BC\u3057\u3067\u56DE\u3059\n\u30C6\u30B9\u30C8\u4E2D\u306F
-    Z \u30AD\u30FC\u3067\u6B21\u3078"
+  m_Text: "\u6975\u4E0A\u306E\u55AB\u8336\u5E97\n\n\u6C34\u5E73\u306B\u5186\u3092\u63CF\u3044\u3066\u62B9\u8336\u3092\u70B9\u3066\u3088\u3046\u3002\n\u901F\u3059\u304E\u308B\u3068\u8336\u7897\u304C\u5272\u308C\u308B\u3088\uFF01\n\n\u6B21\u3078\u3000\u5DE6\u306F L \uFF0F \u53F3\u306F R\n\u30AD\u30FC\u30DC\u30FC\u30C9\u306F Z \u3067\u6B21\u3078\n\u30B9\u30DA\u30FC\u30B9\u9577\u62BC\u3057\u3067\u304B\u304D\u6DF7\u305C\u308B"
 --- !u!1 &3692019365466798686
 GameObject:
   m_ObjectHideFlags: 0

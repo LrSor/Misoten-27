@@ -1736,6 +1736,8 @@ MonoBehaviour:
   m_maxScore: 3000
   m_minScore: 300
   m_penaltyPerSecond: 120
+  m_armorStraightRate: 0.5
+  m_armorIntervalRate: 0.6
   m_restText: {fileID: 4635980850276586226}
   m_effects: {fileID: 1403115712564811408}
   m_networkState: {fileID: 7310000000000000002}
