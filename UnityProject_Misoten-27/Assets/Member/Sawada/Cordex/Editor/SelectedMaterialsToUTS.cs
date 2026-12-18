@@ -25,6 +25,7 @@ namespace Sawada.Cordex.EditorTools
         }
 
         const string ShaderName = "Toon/Toon";
+        const string CafeShaderName = "Sawada/Cafe06";
         const string UndoLabel = "選択マテリアルをUTS化";
         [SerializeField] Settings settings = new Settings();
         Vector2 scroll;
@@ -62,7 +63,7 @@ namespace Sawada.Cordex.EditorTools
             if (!AssetDatabase.IsOpenForEdit(material)) return "書き込みできません";
             if (material.shader == null) return "シェーダーが見つかりません";
             string shader = material.shader.name;
-            if (shader == ShaderName) return null;
+            if (shader == ShaderName || shader == CafeShaderName) return null;
             bool urp = shader == "Universal Render Pipeline/Lit" ||
                        shader == "Universal Render Pipeline/Simple Lit" ||
                        shader == "Universal Render Pipeline/Unlit";
@@ -79,7 +80,7 @@ namespace Sawada.Cordex.EditorTools
             EditorGUILayout.HelpBox("Projectビューの .mat、またはHierarchyのオブジェクトを選択してください。" +
                 "子オブジェクト（非表示を含む）の共有マテリアルも対象です。\n" +
                 "元のマテリアルを変更・保存するため、同じマテリアルを使う他のオブジェクトにも反映されます。Ctrl+Zで戻せます。\n" +
-                "対応: URP Lit / Simple Lit / Unlit、Standard。不透明・アルファクリップのみ。\n" +
+                "対応: URP Lit / Simple Lit / Unlit、Standard、Sawada/Cafe06。不透明・アルファクリップのみ。\n" +
                 "UTS（Toon/Toon）は既存のテクスチャ・透過設定などを保ち、下の設定を再適用します。\n" +
                 "テクスチャ・色・UV・有効な法線マップと発光を引き継ぎます。金属・滑らかさ・AOは引き継ぎません。", MessageType.Info);
             scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -175,12 +176,13 @@ namespace Sawada.Cordex.EditorTools
                 return reapplied;
             }
             bool urp = source.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal);
-            string map = urp ? "_BaseMap" : "_MainTex";
-            Color color = source.GetColor(urp ? "_BaseColor" : "_Color");
+            bool useCafeFlag = source.shader.name == CafeShaderName;
+            string map = urp || useCafeFlag ? "_BaseMap" : "_MainTex";
+            Color color = useCafeFlag ? Color.white : source.GetColor(urp ? "_BaseColor" : "_Color");
             Texture texture = source.GetTexture(map);
             Vector2 scale = source.GetTextureScale(map);
             Vector2 offset = source.GetTextureOffset(map);
-            bool clipping = urp ? source.GetFloat("_AlphaClip") > 0.5f : source.GetFloat("_Mode") == 1;
+            bool clipping = !useCafeFlag && (urp ? source.GetFloat("_AlphaClip") > 0.5f : source.GetFloat("_Mode") == 1);
             var target = new Material(shader)
             {
                 name = source.name,
@@ -211,14 +213,21 @@ namespace Sawada.Cordex.EditorTools
             target.EnableKeyword("_EMISSIVE_SIMPLE");
             target.renderQueue = clipping ? (int)RenderQueue.AlphaTest : (int)RenderQueue.Geometry;
             target.SetOverrideTag("RenderType", clipping ? "TransparentCutOut" : "Opaque");
-            if (source.HasProperty("_Cull")) target.SetFloat("_CullMode", source.GetFloat("_Cull"));
+            if (useCafeFlag) target.SetFloat("_CullMode", (float)CullMode.Off);
+            else if (source.HasProperty("_Cull")) target.SetFloat("_CullMode", source.GetFloat("_Cull"));
             if (source.HasProperty("_BumpMap") && source.GetTexture("_BumpMap") != null && source.IsKeywordEnabled("_NORMALMAP"))
             {
                 CopyTexture(source, "_BumpMap", target, "_NormalMap");
                 target.SetFloat("_BumpScale", source.HasProperty("_BumpScale") ? source.GetFloat("_BumpScale") : 1);
                 target.SetFloat("_Is_NormalMapToBase", 1);
             }
-            if (source.HasProperty("_EmissionColor") && source.IsKeywordEnabled("_EMISSION"))
+            if (useCafeFlag && source.GetTexture("_EmissionMap") != null)
+            {
+                CopyTexture(source, "_EmissionMap", target, "_Emissive_Tex");
+                float strength = source.GetFloat("_EmissionStrength");
+                target.SetColor("_Emissive_Color", new Color(strength, strength, strength, 1));
+            }
+            else if (source.HasProperty("_EmissionColor") && source.IsKeywordEnabled("_EMISSION"))
             {
                 target.SetColor("_Emissive_Color", source.GetColor("_EmissionColor"));
                 if (source.GetTexture("_EmissionMap") != null) CopyTexture(source, "_EmissionMap", target, "_Emissive_Tex");
