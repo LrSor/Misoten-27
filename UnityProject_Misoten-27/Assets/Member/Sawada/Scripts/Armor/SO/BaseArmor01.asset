@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BaseArmorSO
   m_KARI_icon: {fileID: 919132149155446097, guid: d10d08d7b14d43348b7c9610e237b2f4, type: 3}
   m_temporaryOutfit:
-  - {fileID: 919132149155446097, guid: 76e8d9d009901ca4e82f42a1d2fb8d4c, type: 3}
+  - {fileID: 919132149155446097, guid: 2ee52d0b73a37724a9ec16b26dcc15e5, type: 3}
   m_color01: {r: 1, g: 0, b: 0, a: 1}
   m_color02: {r: 0, g: 0.18136334, b: 1, a: 1}
   m_areaA: 0

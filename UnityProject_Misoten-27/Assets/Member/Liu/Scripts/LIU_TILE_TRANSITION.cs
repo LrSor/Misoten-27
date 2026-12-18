@@ -16,7 +16,7 @@ public sealed class LIU_TILE_TRANSITION : MonoBehaviour
     [SerializeField, Range(0.5f, 1.1f)] private float m_logoScale = 1f;
     [SerializeField, Min(0.1f)] private float m_coverSeconds = 0.43f;
     [SerializeField, Min(0.05f)] private float m_popSeconds = 0.16f;
-    [SerializeField, Range(0.2f, 0.3f)] private float m_holdSeconds = 0.25f;
+    [SerializeField] private float m_holdSeconds = 0.25f;
     [SerializeField, Min(0.1f)] private float m_revealSeconds = 0.43f;
 
     [Header("開始前画面・表彰台（任意）")]
@@ -168,7 +168,7 @@ public sealed class LIU_TILE_TRANSITION : MonoBehaviour
             }
             SetLogo(1f, 1f);
             // ロゴが静止する時間にシーンを切り替える。ロード中は画面を開かない。
-            double endTime = Time.realtimeSinceStartupAsDouble + Mathf.Clamp(m_holdSeconds, 0.2f, 0.3f);
+            double endTime = Time.realtimeSinceStartupAsDouble + m_holdSeconds;
             yield return null;
             if (loadFlag) m_load.allowSceneActivation = true;
             else onCovered?.Invoke();
