@@ -18,7 +18,7 @@ namespace Sawada.Cordex
         public const string TitleScene = "Title_Kari";
         public const string LobbyScene = "PlayerLobby";
         public const string GameScene = "SawadaGame_PresentationMKII";
-        const string Protocol = "SawadaTitleLobby/3";
+        const string Protocol = "SawadaTitleLobby/3+pad"; // 鈴木追加：長押しの状態を共有する（pad / pads）ので、古いビルドとはつながないようにした
 
         // ===== 鈴木追加：シーン名を Inspector で差し替えられるようにする =====
         // 初期値は上の定数（澤田さんの Title_Kari → PlayerLobby → Game → Result_Kari）なので、
@@ -80,6 +80,11 @@ namespace Sawada.Cordex
             public int id, revision;
             public bool prepared;
             public bool proceed; // 鈴木追加：Host が待機シーンへ進めたか
+            // 鈴木追加：長押しの状態（pad：自分の分 / pads：全員分）。TitleLobbyFlow.SuzukiPads.cs
+            public float hold;
+            public int side;
+            public float[] holds;
+            public int[] sides;
             public int[] players, preparedPlayers, lobbyPlayers;
         }
         sealed class Guest
@@ -366,6 +371,7 @@ namespace Sawada.Cordex
                 if (host) PollHost(now);
                 else PollClient(now);
                 if (!busy) return;
+                SuzukiTickPads(now); // 鈴木追加：長押しの状態を送る
                 if (host && inRoom && !loading && hostPrepared &&
                     guests.Where(g => g.id > 0 && g.closeAt == 0).All(g => g.prepared && g.inLobby) &&
                     SceneManager.GetActiveScene().name == lobbySceneName && (sceneLoad == null || sceneLoad.isDone)) StartGame();
@@ -440,6 +446,7 @@ namespace Sawada.Cordex
                         BroadcastRoom();
                         Debug.Log("[TitleLobby] JOIN P" + guest.id);
                     }
+                    else if (SuzukiHandlePadFromGuest(guest, packet)) { } // 鈴木追加：長押しの状態
                     else if (packet.kind == "leave" && !loading)
                     { guest.peer.Dispose(); break; }
                     else if (packet.kind == "prepared" && !loading)
@@ -503,6 +510,7 @@ namespace Sawada.Cordex
                         if (SceneManager.GetActiveScene().name != lobbySceneName) LoadScene(lobbySceneName);
                     }
                 }
+                else if (SuzukiHandlePadsFromHost(packet)) { } // 鈴木追加：全員の長押しの状態
                 else if (packet.kind == "load" && inRoom && !loading) BeginGameLoad();
                 else if (packet.kind == "play" && loading && localReady) { Handoff(); return; }
                 else { Fail("Unexpected Host message. Please use the same build."); return; }
