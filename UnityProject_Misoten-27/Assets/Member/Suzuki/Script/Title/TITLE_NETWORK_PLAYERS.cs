@@ -11,6 +11,8 @@ using UnityEngine.InputSystem;
 //   （左 Joy-Con：下ボタン / 右 Joy-Con：X。TITLE_HOLD_INPUT で決めている）
 //   －ボタン → 自分の準備OK を取り消し
 // ・全員が準備OK になると、TitleLobbyFlow が自動でゲームを始める
+// ・ほかの人の「長押しの進み具合」と「Joy-Con の向き」も、通信で受け取って枠に出す
+//   （TitleLobbyFlow.SuzukiPads.cs で送り合っている）
 //
 // デバッグ（エディター・Development Build のみ）：Enter / Space で準備OK の切り替え
 //==================================================
@@ -27,6 +29,9 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
     [SerializeField] private string m_stateInResult = "結果確認中";
 
     private readonly bool[] m_lastReady = new bool[MAX_PLAYERS];
+
+    // ほかの人の長押しの進み具合（届くのは 1 秒に 15 回くらいなので、なめらかにして見せる）
+    private readonly float[] m_remoteHold = new float[MAX_PLAYERS];
 
     // 準備OK の切り替えを送ってから、Host の返事が来るまで次を送らない（二重送信を防ぐ）
     const float PENDING_TIMEOUT = 1.5f;
@@ -71,19 +76,29 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
         return IsJoined(index) && Flow.IsPlayerPrepared(index + 1);
     }
 
-    // 自分の枠だけ（他の PC の Joy-Con は分からない）
+    // 自分の枠はこの PC の Joy-Con、ほかの人の枠は通信で届いた向き
     public override int GetControllerSide(int index)
     {
-        if (index != LocalPlayerIndex) return -1;
+        if (index != LocalPlayerIndex)
+        {
+            return IsJoined(index) ? Flow.SuzukiGetPadSide(index + 1) : -1;
+        }
 
-        Joycon joycon = GetLocalJoycon();
-
-        return joycon == null ? -1 : joycon.isLeft ? 0 : 1;
+        return GetLocalSide();
     }
 
     public override float GetHoldProgress(int index)
     {
-        return index == LocalPlayerIndex && !IsReady(index) ? m_hold.Progress : 0f;
+        if (index < 0 || index >= MAX_PLAYERS || IsReady(index)) return 0f;
+
+        return index == LocalPlayerIndex ? m_hold.Progress : m_remoteHold[index];
+    }
+
+    static int GetLocalSide()
+    {
+        Joycon joycon = GetLocalJoycon();
+
+        return joycon == null ? -1 : joycon.isLeft ? 0 : 1;
     }
 
     public override string GetStateText(int index)
@@ -123,7 +138,27 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
         }
 
         UpdateInput();
+        UpdatePads();
         NotifyChanges();
+    }
+
+    // 自分の状態を渡して、ほかの人の長押しをなめらかに追いかける
+    void UpdatePads()
+    {
+        int local = LocalPlayerIndex;
+        bool isReady = local >= 0 && IsReady(local);
+
+        Flow.SuzukiSetLocalPad(isReady ? 0f : m_hold.Progress, GetLocalSide());
+
+        float step = Time.unscaledDeltaTime / Mathf.Max(0.1f, m_holdTime) * 2f;
+
+        for (int i = 0; i < MAX_PLAYERS; i++)
+        {
+            float target = i != local && IsJoined(i) ? Flow.SuzukiGetPadHold(i + 1) : 0f;
+
+            // 離したとき（0 になったとき）はすぐ消す
+            m_remoteHold[i] = target <= 0f ? 0f : Mathf.MoveTowards(m_remoteHold[i], target, step);
+        }
     }
 
     void UpdateInput()
