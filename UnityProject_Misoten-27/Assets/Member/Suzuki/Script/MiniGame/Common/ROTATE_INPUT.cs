@@ -18,9 +18,9 @@ using UnityEngine.InputSystem;
 //   ・本体からは ConsumeTurns() で、前回から増えた回転数（1 周 = 1）を受け取る
 //
 // ■ キーボードで試すとき（Joy-Con がないとき）
-//   W → D → S → A の順に押すと 1 回転（髙橋さんの回すミニゲームと同じ）
+//   W・S（または A・D）を交互に押すたびに半回転（KEYBOARD_MOTION。Joy-Con があっても使える）
 //   スペースキー = ボタン（押している / 離した）
-//   ↓キー = 振り下ろし
+//   S（または ↓キー）= 振り下ろし
 //
 // ・通信のときは、髙橋さんの MiniGameObject の NetworkInput（ジャイロ・ボタン）を使う
 //   （振動は自分の PC の Joy-Con だけ）
@@ -129,6 +129,12 @@ public class ROTATE_INPUT : MiniGameObject
 
     // キーボード用
     private int m_keyboardStep;
+    private int m_netKeyStepsSeen = -1;     // 通信：キーボードで交互に押した回数（最後に見た値。-1 = まだ見ていない）
+    private int m_netKeyDownsSeen = -1;     // 通信：キーボードで S を押した回数（振り下ろし）
+
+    [Tooltip("キーボードで 1 回（交互に）押したときに回る量（1 = 1 周）")]
+    [SerializeField]
+    private float m_keyboardTurnPerStep = 0.5f;
     private GUIStyle m_debugStyle;
 
     public SPEED_LEVEL Level { get { return m_level; } }
@@ -154,6 +160,9 @@ public class ROTATE_INPUT : MiniGameObject
         m_turnRate = 0f;
         m_level = SPEED_LEVEL.NONE;
         m_keyboardStep = 0;
+        m_netKeyStepsSeen = -1;
+        m_netKeyDownsSeen = -1;
+        KEYBOARD_MOTION.ResetSequence();
         m_isButtonHeld = false;
         m_isReleased = false;
         m_hasGravity = false;
@@ -208,14 +217,31 @@ public class ROTATE_INPUT : MiniGameObject
 
         if (IsNetworkControlled || m_joycon != null)
         {
+            // キーボードだけで遊んでいる人（通信）は、ジャイロ・加速度の値を回す・振り下ろしに使わない
+            bool keyboardOnly = IsNetworkControlled && NetworkInput.m_suzukiFromKeyboard;
+
             Vector3 gyro = IsNetworkControlled ? NetworkInput.m_gyro : m_joycon.GetGyro();
-            rate = GetAngularSpeed(gyro) / (Mathf.PI * 2f);
+            rate = keyboardOnly ? 0f : GetAngularSpeed(gyro) / (Mathf.PI * 2f);
             isHeld = IsNetworkControlled ? NetworkInput.m_button : m_joycon.GetButton(m_button);
 
-            if (m_useSwingDown)
+            if (m_useSwingDown && !keyboardOnly)
             {
                 Vector3 accel = IsNetworkControlled ? NetworkInput.m_acceleration : m_joycon.GetAccel();
                 DetectSwingDown(accel, deltaTime);
+            }
+
+            // キーボード：交互に押した分だけ回す、S で振り下ろし（Joy-Con があっても使える）
+            int steps = IsNetworkControlled ? TakeNetworkCount(NetworkInput.m_suzukiKeySteps, ref m_netKeyStepsSeen) : KEYBOARD_MOTION.Steps;
+            int downs = IsNetworkControlled ? TakeNetworkCount(NetworkInput.m_suzukiKeyDowns, ref m_netKeyDownsSeen) : KEYBOARD_MOTION.Downs;
+
+            if (steps > 0 && deltaTime > 0f)
+            {
+                rate += steps * m_keyboardTurnPerStep / deltaTime;
+            }
+
+            if (m_useSwingDown && downs > 0)
+            {
+                AddSwingDown();
             }
         }
         else
@@ -225,8 +251,8 @@ public class ROTATE_INPUT : MiniGameObject
             isHeld = Keyboard.current != null && Keyboard.current[m_keyboardButton].isPressed;
 
             if (m_useSwingDown &&
-                Keyboard.current != null &&
-                Keyboard.current[m_keyboardSwingDown].wasPressedThisFrame)
+                ((Keyboard.current != null && Keyboard.current[m_keyboardSwingDown].wasPressedThisFrame) ||
+                 KEYBOARD_MOTION.Downs > 0))
             {
                 AddSwingDown();
             }
@@ -371,7 +397,7 @@ public class ROTATE_INPUT : MiniGameObject
         return Mathf.Max(0f, speed - m_deadZone);
     }
 
-    // W → D → S → A の順に押すと 1 回転（1 つ進むごとに 1/4 回転）
+    // キーボードで回す
     float UpdateKeyboard(float deltaTime)
     {
         Keyboard keyboard = Keyboard.current;
@@ -381,18 +407,25 @@ public class ROTATE_INPUT : MiniGameObject
             return 0f;
         }
 
-        Key[] order = { Key.W, Key.D, Key.S, Key.A };
-
-        float added = 0f;
-
-        if (keyboard[order[m_keyboardStep]].wasPressedThisFrame)
-        {
-            m_keyboardStep = (m_keyboardStep + 1) % order.Length;
-            added = 0.25f;
-        }
+        // W・S（または A・D）を交互に押すたびに半回転（KEYBOARD_MOTION）
+        float added = KEYBOARD_MOTION.Steps * m_keyboardTurnPerStep;
 
         // 押した分を、その 1 フレームの速さとして返す
         return deltaTime > 0f ? added / deltaTime : 0f;
+    }
+
+    // 通信：送られてくる合計のうち、まだ数えていない分（減ったとき＝入力が途切れたときは数えない）
+    static int TakeNetworkCount(int total, ref int seen)
+    {
+        if (seen < 0 || total < seen)
+        {
+            if (seen < 0) seen = total;
+            return 0;
+        }
+
+        int count = Mathf.Min(total - seen, 10);
+        seen = total;
+        return count;
     }
 
     void UpdateLevel()

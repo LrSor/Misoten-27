@@ -513,7 +513,19 @@ namespace Sawada.Cordex
             {
                 var k = Keyboard.current;
                 if (k.eKey.wasPressedThisFrame) RequestRanking();
-                if (k.gKey.wasPressedThisFrame) localSwapPress++;
+                if (k.gKey.wasPressedThisFrame) localArmorStep++; // 鈴木追加：G = データスロットの切り替え（前は Swap。Swap は F に移した）
+                // 鈴木追加：キーボード操作（Joy-Con がつながっていても使える）
+                //   WASD：移動 / Shift：タックル / F：受信機から運動データ取得（Swap と同じ） / G：データスロット切り替え（上）
+                Vector2 suzukiMove = new Vector2((k.dKey.isPressed ? 1f : 0f) - (k.aKey.isPressed ? 1f : 0f),
+                                                 (k.wKey.isPressed ? 1f : 0f) - (k.sKey.isPressed ? 1f : 0f));
+                if (suzukiMove.sqrMagnitude > 0f) localInput = suzukiMove;
+                if (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed) localSprint = true;
+                // （キーボードが PlayerInput にもつながっているときは、Sprint アクションで数え済みなので二重に数えない）
+                bool suzukiSprintByAction = localPlayerInput != null && localPlayerInput.isActiveAndEnabled
+                    && localPlayerInput.actions.FindAction("Sprint", true).WasPressedThisFrame();
+                if ((k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame) && !suzukiSprintByAction) localSprintPress++;
+                if (k.fKey.wasPressedThisFrame) localSwapPress++;
+                // ここまで鈴木追加
                 if (k.fKey.wasPressedThisFrame && TryGetPlayerPosition(localId, out var position))
                 {
                     var door = world.Nearest(position);

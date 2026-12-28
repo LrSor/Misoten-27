@@ -29,6 +29,7 @@ namespace Sawada.Cordex
             public bool m_clear, m_completed, m_hasTimer;
             public MiniGameNetworkInput m_input;
             public MiniGamePose[] m_poses;
+            public bool m_suzukiDebug; // 鈴木追加：デバッグ用（1～9 キー）に、ミニゲームの近くにいなくても始める
         }
 
         sealed class MiniGameSlot
@@ -59,6 +60,8 @@ namespace Sawada.Cordex
         string m_miniGameCatalog = "";
         int m_nextMiniGameSession, m_localMiniGameSequence;
         float m_miniGameInputAt, m_miniGameRequestAt, m_keyboardSwing;
+        int m_suzukiKeySteps, m_suzukiKeyDowns; // 鈴木追加：キーボードの「まわす・ふる」の回数（ミニゲームごとに 0 から）
+        float m_suzukiAimPitch, m_suzukiAimYaw;  // 鈴木追加：キーボードの「あわせる」（WASD で向きを動かす）
         bool m_previousMiniGameButton, m_miniGameViewActive;
         Camera m_miniGamePreviousView;
         NetworkMiniGameUIBridge m_miniGameUI;
@@ -110,6 +113,9 @@ namespace Sawada.Cordex
                 + ":" + s.m_game.GetType().FullName + ":" + string.Join(",", s.m_transforms.Select(t => MiniGameHierarchy(t)))
                 + ":" + string.Join(",", s.m_zones.Select(z => MiniGameHierarchy(z.transform)))));
             using (var hash = SHA256.Create()) m_miniGameCatalog = Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(signature)));
+            // 鈴木追加：遊んでいないミニゲームの画面（Canvas・カメラ）は最初から隠す
+            // （隠さないと、TimeLimit などの文字がフィールドの画面に出てしまう）
+            foreach (var slot in m_miniGames) slot.m_system.PresentNetworkGame(false, 0, 0f, 0, false);
             m_miniGameUI = GetComponent<NetworkMiniGameUIBridge>();
             if (m_miniGameUI == null) m_miniGameUI = gameObject.AddComponent<NetworkMiniGameUIBridge>();
             m_miniGameUI.Configure(this);
@@ -156,7 +162,8 @@ namespace Sawada.Cordex
                 if (m_miniGameRequestTimes.TryGetValue(player, out float previous) && now - previous < .25f) return true;
                 m_miniGameRequestTimes[player] = now;
                 if (IsMiniGamePlayer(player) || ranking.IsCollecting || !slot.m_system.isActiveAndEnabled
-                    || (slot.m_state != null && slot.m_state.m_phase != MiniGamePhase.Closed) || !NearMiniGame(slot, player)) return true;
+                    || (slot.m_state != null && slot.m_state.m_phase != MiniGamePhase.Closed)
+                    || (!NearMiniGame(slot, player) && !SuzukiAllowDebugStart(packet))) return true; // 鈴木追加：SuzukiAllowDebugStart
                 slot.m_game.ConfigureNetwork(true, true);
                 slot.m_input = MiniGameNetworkInput.Neutral;
                 slot.m_game.SetNetworkInput(slot.m_input);
@@ -201,6 +208,9 @@ namespace Sawada.Cordex
             var state = LocalMiniGame;
             if (state == null)
             {
+                m_suzukiKeySteps = m_suzukiKeyDowns = 0; KEYBOARD_MOTION.ResetSequence(); // 鈴木追加
+                m_suzukiAimPitch = m_suzukiAimYaw = 0f; // 鈴木追加
+                SuzukiUpdateDebugMiniGameKeys(); // 鈴木追加：デバッグ用 1～9 キーでミニゲームを始める
                 m_keyboardSwing = 0f;
                 m_previousMiniGameButton = false;
                 if (start && TryGetPlayerPosition(localId, out var position))
@@ -212,6 +222,17 @@ namespace Sawada.Cordex
                 return;
             }
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { CancelNetworkMiniGame(); return; }
+            // 鈴木追加：キーボードの「まわす・ふる」は毎フレーム数えておく（送るのは下でまとめて）
+            m_suzukiKeySteps += KEYBOARD_MOTION.Steps;
+            m_suzukiKeyDowns += KEYBOARD_MOTION.Downs;
+            // 鈴木追加：「あわせる」：WASD（と矢印キー）を押している間、向きがゆっくり動く（離しても向きはそのまま）
+            if (keyboard != null && Application.isFocused)
+            {
+                float suzukiUp = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
+                float suzukiRight = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
+                m_suzukiAimPitch = Mathf.Clamp(m_suzukiAimPitch - suzukiUp * 60f * Time.unscaledDeltaTime, -45f, 45f);
+                m_suzukiAimYaw = Mathf.Clamp(m_suzukiAimYaw + suzukiRight * 60f * Time.unscaledDeltaTime, -60f, 60f);
+            }
             if (now < m_miniGameInputAt) return;
             m_miniGameInputAt = now + .02f;
             var input = MiniGameNetworkInput.Neutral;
@@ -228,15 +249,26 @@ namespace Sawada.Cordex
                 input.m_acceleration = new Vector3(keyboard.wKey.isPressed ? 2f : keyboard.sKey.isPressed ? -2f : 0f,
                     m_keyboardSwing, keyboard.dKey.isPressed ? 2f : keyboard.aKey.isPressed ? -2f : 0f);
                 input.m_gyro = new Vector3(0f, 0f, keyboard.dKey.isPressed ? 4f : keyboard.aKey.isPressed ? -4f : 0f);
-                input.m_orientation = Quaternion.Euler((keyboard.upArrowKey.isPressed ? -30f : 0f)
-                    + (keyboard.downArrowKey.isPressed ? 30f : 0f), (keyboard.rightArrowKey.isPressed ? 30f : 0f)
-                    + (keyboard.leftArrowKey.isPressed ? -30f : 0f), 0f);
+                input.m_orientation = Quaternion.Euler(m_suzukiAimPitch, m_suzukiAimYaw, 0f); // 鈴木追加：WASD・矢印キーで動かした向き（前は矢印キーを押している間だけ 30 度）
                 input.m_button = keyboard.spaceKey.isPressed;
             }
+            // 鈴木追加：キーボードの「まわす・ふる」（Joy-Con があっても送る）
+            input.m_suzukiKeySteps = m_suzukiKeySteps;
+            input.m_suzukiKeyDowns = m_suzukiKeyDowns;
+            input.m_suzukiFromKeyboard = device == null;
+            if (keyboard != null && keyboard.spaceKey.isPressed) input.m_button = true; // 鈴木追加：Space = ボタン（ZL など）。Joy-Con があっても使える
             input.m_release = m_previousMiniGameButton && !input.m_button;
             m_previousMiniGameButton = input.m_button;
             // Invalid device samples (e.g. during reconnect) must not disconnect the room.
-            if (!input.IsValid()) input = MiniGameNetworkInput.Neutral;
+            if (!input.IsValid())
+            {
+                // 鈴木追加：キーボードの「まわす・ふる」の回数は、センサーの値がおかしくても送る
+                var suzukiKeep = input;
+                input = MiniGameNetworkInput.Neutral;
+                input.m_suzukiKeySteps = suzukiKeep.m_suzukiKeySteps;
+                input.m_suzukiKeyDowns = suzukiKeep.m_suzukiKeyDowns;
+                input.m_suzukiFromKeyboard = suzukiKeep.m_suzukiFromKeyboard;
+            }
             var packet = new MiniGamePacket { m_operation = "input", m_game = state.m_game, m_session = state.m_session,
                 m_sequence = ++m_localMiniGameSequence, m_input = input };
             if (hosting) HandleMiniGameRequest(localId, packet, now);
@@ -253,6 +285,7 @@ namespace Sawada.Cordex
                 if (!states.ContainsKey(state.m_player) || !slot.m_system.isActiveAndEnabled) { CloseMiniGame(slot); continue; }
                 if (state.m_phase == MiniGamePhase.Countdown && Time.time >= slot.m_deadline)
                 {
+                    MINIGAME_ARMOR.PrepareSystem(slot.m_game); // 鈴木追加：遊んでいる人のキャラを先に MiniGameSystem に入れる（入っていないと Activate がエラーで止まる）
                     slot.m_game.Activate();
                     slot.m_activated = true;
                     state.m_phase = MiniGamePhase.Playing;

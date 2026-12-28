@@ -172,6 +172,7 @@ public class SHAKE_INPUT : MiniGameObject
 
     // キーボード用
     private int m_keyboardDirection;
+    private int m_netKeyStepsSeen = -1;     // 通信：キーボードの「ふる」回数（最後に見た値。-1 = まだ見ていない）
 
     public SPEED_LEVEL Level { get { return m_level; } }
     public float Straightness { get { return m_straightness; } }
@@ -254,7 +255,19 @@ public class SHAKE_INPUT : MiniGameObject
         // 通信中：遊んでいる人の Joy-Con（またはキーボード）の値が届く
         if (IsNetworkControlled)
         {
-            UpdateSensor(NetworkInput.m_acceleration, NetworkInput.m_gyro, NetworkInput.m_isLeft);
+            // キーボードで交互に押した分（遊んでいる人の PC で数えて送られてくる）
+            int steps = TakeNetworkKeySteps(NetworkInput.m_suzukiKeySteps);
+
+            for (int i = 0; i < steps; i++)
+            {
+                AddSwing(1f);
+            }
+
+            // Joy-Con で遊んでいるときだけ、加速度・ジャイロで振ったかを調べる
+            if (!NetworkInput.m_suzukiFromKeyboard)
+            {
+                UpdateSensor(NetworkInput.m_acceleration, NetworkInput.m_gyro, NetworkInput.m_isLeft);
+            }
         }
         else if (m_joycon == null)
         {
@@ -265,6 +278,12 @@ public class SHAKE_INPUT : MiniGameObject
         {
             //ジョイコンを用いた操作
             UpdateJoycon();
+
+            // Joy-Con があってもキーボードで振れる
+            for (int i = 0; i < KEYBOARD_MOTION.Steps; i++)
+            {
+                AddSwing(1f);
+            }
         }
 
         UpdateLevel();
@@ -296,6 +315,8 @@ public class SHAKE_INPUT : MiniGameObject
         m_level = SPEED_LEVEL.NONE;
         m_swingTimes.Clear();
         m_keyboardDirection = 0;
+        m_netKeyStepsSeen = -1;
+        KEYBOARD_MOTION.ResetSequence();
     }
 
     //==================================================
@@ -502,25 +523,11 @@ public class SHAKE_INPUT : MiniGameObject
             return;
         }
 
-        bool isBent = keyboard.leftShiftKey.isPressed;
-        m_holdStraightness = isBent ? 0.2f : 1f;
+        m_holdStraightness = 1f;
 
-        int direction = 0;
-
-        if (keyboard.wKey.wasPressedThisFrame)
+        // W・S（または A・D）を交互に押すたびに 1 回振った
+        for (int i = 0; i < KEYBOARD_MOTION.Steps; i++)
         {
-            direction = 1;
-        }
-        else if (keyboard.sKey.wasPressedThisFrame)
-        {
-            direction = -1;
-        }
-
-        // 向きを問わないときは、同じキーの連打でも数える
-        if (direction != 0 &&
-            (!m_useDirection || direction != m_keyboardDirection))
-        {
-            m_keyboardDirection = direction;
             AddSwing(m_holdStraightness);
         }
 
@@ -528,6 +535,21 @@ public class SHAKE_INPUT : MiniGameObject
         {
             m_straightness = Mathf.MoveTowards(m_straightness, m_holdStraightness, Time.deltaTime * 2f);
         }
+    }
+
+    // 通信：キーボードで交互に押した回数のうち、まだ数えていない分
+    //（送られてくるのはミニゲーム中の合計。減ったとき＝入力が途切れたときは数えない）
+    int TakeNetworkKeySteps(int total)
+    {
+        if (m_netKeyStepsSeen < 0 || total < m_netKeyStepsSeen)
+        {
+            if (m_netKeyStepsSeen < 0) m_netKeyStepsSeen = total;
+            return 0;
+        }
+
+        int steps = Mathf.Min(total - m_netKeyStepsSeen, 10);
+        m_netKeyStepsSeen = total;
+        return steps;
     }
 
     //==================================================

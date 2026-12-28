@@ -59,13 +59,31 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     public SpeedState CurrentState { get; private set; }
         = SpeedState.Stopped;
 
+    // 鈴木追加：通信プレイ用。遊んでいる人の入力（Joy-Con・キーボード）は MiniGameNetworkInput で届く
+    [Header("鈴木追加：通信プレイのキーボード（WASD・WS・AD を交互に押す）")]
+    [Tooltip("キーを交互に何回押すと 1 周とみなすか（4 なら、1 秒に 4 回で 1 周／秒）")]
+    [SerializeField, Min(1f)] private float m_suzukiStepsPerTurn = 4f;
+    [Tooltip("速さを数える時間の幅（秒）。短いほど反応が早く、長いほどなめらか")]
+    [SerializeField, Min(0.1f)] private float m_suzukiKeyWindow = 0.75f;
+    private MiniGame m_suzukiGame;
+    private int m_suzukiSeenSteps = -1;
+    private readonly System.Collections.Generic.Queue<float> m_suzukiStepTimes = new System.Collections.Generic.Queue<float>();
+
     private void Awake()
     {
         m_whiskMotion = GetComponent<LiuMatchaWhiskMotion>();
+        m_suzukiGame = GetComponentInParent<MiniGame>(true); // 鈴木追加
     }
 
     private void Update()
     {
+        // 鈴木追加：通信プレイのときは、この PC の Joy-Con ではなく、遊んでいる人の入力を使う
+        if (m_suzukiGame != null && m_suzukiGame.IsNetworkControlled)
+        {
+            if (m_suzukiGame.IsNetworkAuthority) SuzukiUpdateNetwork(m_suzukiGame.NetworkInput);
+            return;
+        }
+
         if (TryReadJoycon(JoyconManager.Instance))
         {
             return;
@@ -131,6 +149,32 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
 
         ApplySpeed(Mathf.Abs(speed), speed < 0f);
         return true;
+    }
+
+    // 鈴木追加：通信プレイの入力から速さを決める（Host だけで動く）
+    private void SuzukiUpdateNetwork(MiniGameNetworkInput input)
+    {
+        if (!input.m_suzukiFromKeyboard)
+        {
+            // Joy-Con：これまでと同じく、加速度の向きが回った量から周／秒を求める
+            m_suzukiSeenSteps = -1;
+            m_suzukiStepTimes.Clear();
+            float speed = m_circle.Sample(input.m_acceleration, Time.unscaledDeltaTime, m_minCircleAcceleration);
+            if (m_invertJoyconDirection) speed = -speed;
+            ApplySpeed(Mathf.Abs(speed), speed < 0f);
+            return;
+        }
+
+        // キーボード：交互に押した回数を数えて、最近 m_suzukiKeyWindow 秒の回数から周／秒を求める
+        float now = Time.unscaledTime;
+        int steps = input.m_suzukiKeySteps;
+        if (m_suzukiSeenSteps < 0 || steps < m_suzukiSeenSteps) m_suzukiSeenSteps = steps; // 最初・数え直し
+        int added = Mathf.Min(steps - m_suzukiSeenSteps, 10);
+        m_suzukiSeenSteps = steps;
+        for (int i = 0; i < added; i++) m_suzukiStepTimes.Enqueue(now);
+        while (m_suzukiStepTimes.Count > 0 && now - m_suzukiStepTimes.Peek() > m_suzukiKeyWindow) m_suzukiStepTimes.Dequeue();
+
+        SetSpeed(m_suzukiStepTimes.Count / m_suzukiStepsPerTurn / m_suzukiKeyWindow);
     }
 
     public void SetRoundEquipment(QuestData quest, PartData equippedPart)
@@ -215,6 +259,7 @@ public class LiuMatchaSpeedJudge : MonoBehaviour
     {
         m_circle.Reset();
         m_activeJoycon = null;
+        m_suzukiSeenSteps = -1; m_suzukiStepTimes.Clear(); // 鈴木追加
         CurrentSpeed = 0f;
         CurrentState = SpeedState.Stopped;
 

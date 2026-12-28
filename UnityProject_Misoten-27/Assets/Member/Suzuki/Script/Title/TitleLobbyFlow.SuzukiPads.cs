@@ -104,6 +104,23 @@ namespace Sawada.Cordex
             Send(server, new Packet { kind = "pad", hold = hold, side = side });
         }
 
+        // 鈴木追加：キーボードだけで部屋を作る・入る（CONNECT_SCREEN が Enter / Tab で呼ぶ）
+        //   入力欄にコードがあれば参加、空なら部屋を作る（Host）
+        public void SuzukiSubmitConnect()
+        {
+            if (busy || inRoom || !menu) return;
+
+            if (!string.IsNullOrWhiteSpace(input)) JoinRoom();
+            else CreateRoom();
+        }
+
+        // LAN / インターネットの切り替え
+        public void SuzukiToggleInternet()
+        {
+            if (busy || inRoom || !menu) return;
+            internet = !internet;
+        }
+
         // Host：Client から状態が届いた（pad なら true）
         bool SuzukiHandlePadFromGuest(Guest guest, Packet packet)
         {

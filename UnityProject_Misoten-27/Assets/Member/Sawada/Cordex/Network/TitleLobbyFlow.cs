@@ -613,7 +613,9 @@ namespace Sawada.Cordex
                 if (GUILayout.Button("Host - Create Room", button)) CreateRoom();
                 GUILayout.Space(12);
                 GUILayout.Label(internet ? "Internet room code" : "LAN room code (LAN-XXXX-XXXX-XXXX)", label);
+                GUI.SetNextControlName("SuzukiRoomCode"); // 鈴木追加：キーボードだけで入力できるように、最初から入力欄を選んでおく
                 input = GUILayout.TextField(input, 40, field);
+                if (!busy && string.IsNullOrEmpty(GUI.GetNameOfFocusedControl())) GUI.FocusControl("SuzukiRoomCode"); // 鈴木追加
                 if (GUILayout.Button("Client - Join Room", button)) JoinRoom();
                 GUI.enabled = true;
             }

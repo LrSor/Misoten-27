@@ -14,7 +14,7 @@ using UnityEngine.InputSystem;
 // ・ほかの人の「長押しの進み具合」と「Joy-Con の向き」も、通信で受け取って枠に出す
 //   （TitleLobbyFlow.SuzukiPads.cs で送り合っている）
 //
-// デバッグ（エディター・Development Build のみ）：Enter / Space で準備OK の切り替え
+// キーボード：Enter で準備OK の切り替え（デバッグ用の Space はエディター・Development Build のみ）
 //==================================================
 public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
 {
@@ -198,19 +198,22 @@ public class TITLE_NETWORK_PLAYERS : TITLE_PLAYER_SOURCE
             m_hold.Reset();
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // キーボード：Enter で準備OK の切り替え（ビルドしたゲームでも使える）
         Keyboard keyboard = Keyboard.current;
 
-        if (m_useKeyboardDebug &&
-            keyboard != null &&
-            (keyboard.enterKey.wasPressedThisFrame ||
-             keyboard.numpadEnterKey.wasPressedThisFrame ||
-             keyboard.spaceKey.wasPressedThisFrame))
+        bool keyboardToggle = keyboard != null &&
+            (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // デバッグ：Space でも切り替え（エディター・Development Build のみ）
+        keyboardToggle |= m_useKeyboardDebug && keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+#endif
+
+        if (keyboardToggle)
         {
             if (isReady) cancel = true;
             else submit = true;
         }
-#endif
 
         // 送った切り替えが Host に届いて反映されたか（または時間切れ）を確認
         if (m_hasPending &&
