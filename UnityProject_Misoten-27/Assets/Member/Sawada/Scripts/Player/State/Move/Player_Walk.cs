@@ -34,7 +34,7 @@ public class Player_Walk : BaseState
         }
 
         // タックル状態へ遷移    仮pcテスト用
-        if (m_controller.PressSprint)
+        if (m_controller.CanStartSprint) // 鈴木追加：押しっぱなしで続けてタックルしない（前は PressSprint）
         {
             m_stateMachine.ChangeState<Player_Sprint>();
         }

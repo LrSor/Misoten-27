@@ -96,6 +96,27 @@ public class PlayerMoveController : MonoBehaviour
 
     public void SetRushFlag(bool n) { m_rushFlag = n; }
 
+    // 鈴木追加：タックルのボタンを押しっぱなしで、続けてタックルしないようにする（一度離すまで次はできない）
+    private bool m_sprintBlocked;
+    public void BlockSprintUntilRelease() { m_sprintBlocked = true; }
+
+    // 鈴木追加：突進の向きを、移動の入力の向きにする（入力がなければ BeginSprint で決めた向きのまま）
+    public void AimSprintToMoveInput()
+    {
+        Vector2 input = MoveInput;
+        if (!IsMoveInput(input)) return;
+        Vector3 direction = Vector3.ProjectOnPlane(GetMoveDirection(input), Vector3.up);
+        if (direction.sqrMagnitude > 0.0001f) m_sprintDirection = direction.normalized;
+    }
+    public bool CanStartSprint
+    {
+        get
+        {
+            if (m_sprintBlocked && !PressSprint) m_sprintBlocked = false;
+            return PressSprint && !m_sprintBlocked;
+        }
+    }
+
     public void SetMovementCamera(TestPlayerCameraLookController camera, Transform cameraTarget)
     {
         if (m_movementReference == cameraTarget)

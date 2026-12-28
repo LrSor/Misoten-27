@@ -22,16 +22,24 @@ public class Axe : MiniGameObject
     //キーボード操作用
     private Vector3 m_shamAccel;
 
+    // 鈴木追加：通信プレイをキーボードで遊ぶとき用（S キーを押すと振り下ろす）
+    [Header("鈴木追加：キーボード（S キーで振り下ろす）")]
+    [SerializeField] float m_suzukiSwingTime = 0.3f;   // 1 回押したときに振り下ろし続ける時間（秒）
+    [SerializeField] float m_suzukiSwingPower = 2.0f;  // 振り下ろしの強さ（スコア = 強さ × 100）
+    int m_suzukiSeenDowns = -1;
+    float m_suzukiSwingTimer;
+
 
 
     public override void Activate()
     {
         m_shamAccel = Vector3.zero; // 変更 Sawada
+        m_suzukiSeenDowns = -1; m_suzukiSwingTimer = 0f; // 鈴木追加
         if (IsNetworkControlled) { m_joycon = null; return; }
 
         //デバッグ用: キーボード操作が有効の場合、ジョイコンの初期化を停止
         JoyconManager joyconManager = GameObject.FindFirstObjectByType<JoyconManager>();
-        if (joyconManager.GetIsKeyboardPlay())
+        if (joyconManager == null || joyconManager.GetIsKeyboardPlay() || JoyconManager.Instance == null) // 鈴木追加：JoyconManager がないときも止まらないように
         {
             return;
         }
@@ -100,6 +108,13 @@ public class Axe : MiniGameObject
         }
         //========================================================================================
 
+        // 鈴木追加：通信プレイをキーボードで遊んでいるとき
+        if (IsNetworkControlled && NetworkInput.m_suzukiFromKeyboard)
+        {
+            SuzukiUpdateKeyboardSwing();
+            return;
+        }
+
         //--------------------------------------------
         // JoyConの加速度を取得
         //--------------------------------------------
@@ -130,6 +145,33 @@ public class Axe : MiniGameObject
             transform.localEulerAngles.y,
             smoothZ
         );
+    }
+
+    // 鈴木追加：S キーを押すたびに斧を振り下ろす（押した回数は MiniGameNetworkInput で届く）
+    void SuzukiUpdateKeyboardSwing()
+    {
+        int downs = NetworkInput.m_suzukiKeyDowns;
+        if (m_suzukiSeenDowns < 0 || downs < m_suzukiSeenDowns) m_suzukiSeenDowns = downs; // 最初・数え直しのとき
+        if (downs > m_suzukiSeenDowns)
+        {
+            m_suzukiSeenDowns = downs;
+            m_suzukiSwingTimer = m_suzukiSwingTime;
+        }
+
+        float dt = Time.deltaTime;
+        if (m_suzukiSwingTimer > 0f)
+        {
+            m_suzukiSwingTimer -= dt;
+            m_shamAccel.y = Mathf.MoveTowards(m_shamAccel.y, -m_suzukiSwingPower, 12f * dt); // 振り下ろす
+        }
+        else
+        {
+            m_shamAccel.y = Mathf.MoveTowards(m_shamAccel.y, 0f, 4f * dt); // 元の位置へ戻る
+        }
+
+        float targetZ = Mathf.Lerp(0f, -95f, Mathf.Clamp01(-m_shamAccel.y));
+        float smoothZ = Mathf.LerpAngle(transform.localEulerAngles.z, targetZ, dt * 10f);
+        transform.localEulerAngles = new Vector3(transform.localEulerAngles.x, transform.localEulerAngles.y, smoothZ);
     }
 
     public void OnCollisionEnter(Collision collision)
@@ -167,6 +209,7 @@ public class Axe : MiniGameObject
             // JoyCon の加速度を取得（振り下ろし強さ）
             //--------------------------------------------
             Vector3 joyconAccel = (IsNetworkControlled ? NetworkInput.m_acceleration : m_joycon.GetAccel()); // 変更 Sawada
+            if (IsNetworkControlled && NetworkInput.m_suzukiFromKeyboard) joyconAccel = m_shamAccel; // 鈴木追加：キーボードのときは振り下ろしの強さ
             float joyconPower = Mathf.Abs(joyconAccel.y);
 
             {//--------------------------------------------

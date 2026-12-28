@@ -48,6 +48,21 @@ public class CONNECT_SCREEN : MonoBehaviour
             return;
         }
 
+        // キーボードだけで操作：Enter で部屋を作る（コードを入れてあれば参加）、Tab で LAN / インターネット切り替え
+        if (flow.IsMenuOpen && !flow.IsBusy && Keyboard.current != null)
+        {
+            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)
+            {
+                flow.SuzukiSubmitConnect();
+                return;
+            }
+
+            if (Keyboard.current.tabKey.wasPressedThisFrame)
+            {
+                flow.SuzukiToggleInternet();
+            }
+        }
+
         // つないでいる最中・メニューを開いている間は何もしない
         if (flow.IsBusy || flow.IsMenuOpen)
         {

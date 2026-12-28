@@ -15,6 +15,8 @@ public class MiniGameSystem : MonoBehaviour
     // Online presentation never disables the network avatar or saves scores locally.
     public void PresentNetworkGame(bool visible, int phase, float remaining, int score, bool clear)
     {
+        // 鈴木追加：Canvas が設定されていないミニゲーム（薪割りなど）は、子どもの Canvas を使う
+        if (m_miniGameCanvas == null) m_miniGameCanvas = GetComponentInChildren<Canvas>(true);
         if (m_miniGameCamera != null)
         {
             m_miniGameCamera.targetDisplay = 0;
@@ -410,7 +412,13 @@ public class MiniGameSystem : MonoBehaviour
     public void SetIsArmoredBySystem()
     {
         //アーマーの取得
-        Inventory inv = m_playerObject.GetComponentInChildren<Inventory>();
+        // 鈴木追加：遊んでいるプレイヤーや Inventory が見つからないときは「装備なし」にする（エラーで止まらないように）
+        Inventory inv = m_playerObject != null ? m_playerObject.GetComponentInChildren<Inventory>() : null;
+        if (inv == null)
+        {
+            m_minigame.SetIsArmored(false);
+            return;
+        }
         BaseArmorSO baseArmor0 = inv.GetArmorAt(0);
         BaseArmorSO baseArmor1 = inv.GetArmorAt(1);
 

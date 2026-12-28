@@ -8,6 +8,10 @@ public struct MiniGameNetworkInput
     public Vector3 m_acceleration, m_gyro;
     public Quaternion m_orientation;
     public bool m_isLeft, m_button, m_release;
+    // 鈴木追加：キーボードの「まわす・ふる」（KEYBOARD_MOTION）。ミニゲーム中に交互に押した回数・S を押した回数（増えた分を使う）
+    public int m_suzukiKeySteps, m_suzukiKeyDowns;
+    // 鈴木追加：Joy-Con がなく、キーボードだけで遊んでいる（このときは加速度・ジャイロの値を「まわす・ふる」に使わない）
+    public bool m_suzukiFromKeyboard;
 
     public static MiniGameNetworkInput Neutral => new MiniGameNetworkInput
     { m_isLeft = true, m_orientation = Quaternion.identity };
